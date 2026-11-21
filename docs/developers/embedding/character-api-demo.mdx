@@ -1,0 +1,90 @@
+---
+title: 'Демо API персонажа'
+description: 'Как подключить открытый лист, прочитать HP и получить подтверждение сохранения команды через SDK.'
+---
+
+import { LinkButton } from '@astrojs/starlight/components';
+
+<LinkButton href="https://bridge.longstoryshort.app/dnd/character-api-demo/" variant="primary" target="_blank" rel="noopener noreferrer">
+    Открыть демо
+</LinkButton>
+
+Демо запускается на отдельном origin. В нём можно увидеть обмен событиями между своим
+виртуальным столом и листом, а затем взять [исходный код демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo)
+для своей интеграции.
+
+## Попробовать
+
+1. Войдите в учётную запись внутри iframe и откройте своего тестового персонажа.
+2. Разрешите изменение листа. Снимок в панели покажет текущие, максимальные и временные HP.
+3. Нанесите урон и дождитесь двух записей в журнале. `applied` означает изменение в открытом
+   листе, `saved` подтверждает запись на сервере. Кнопка **Копировать JSON** сохранит снимок,
+   команды и их результаты для разбора.
+4. Нажмите **Повторить тот же ID**. Число отправок вырастет, HP останутся прежними.
+5. Измените HP внутри iframe и посмотрите, как обновится панель. Для проверки доступа
+   закройте лист, откройте его снова и разрешите только просмотр.
+
+Если у персонажа было 10 HP и 4 временных, урон 8 оставит 6 HP и 0 временных. Обновлённые HP
+останутся после повторного открытия листа, когда API вернул `saved`. Пример журнала также
+доступен на странице демо без входа.
+
+## Подключить свой хост
+
+Добавьте в страницу элемент `iframe#sheet` и кнопку `#damage`. Для Character API v1
+используйте SDK 0.10.0 и совместимую версию листа.
+
+```sh
+npm install --save-exact @longstoryshort/vtt-sdk@0.10.0
+```
+
+```ts
+import { connectCharacterSheet, SHEET_IFRAME_SANDBOX } from '@longstoryshort/vtt-sdk';
+
+const url = new URL('https://longstoryshort.app/iframe/characters/list/');
+const iframe = document.querySelector<HTMLIFrameElement>('#sheet')!;
+const damage = document.querySelector<HTMLButtonElement>('#damage')!;
+iframe.setAttribute('sandbox', SHEET_IFRAME_SANDBOX);
+
+const sheet = connectCharacterSheet({ iframe, sheetOrigin: url.origin });
+const unsubscribe = sheet.subscribeState(snapshot => {
+    damage.disabled = !snapshot?.actions.includes('health.damage');
+});
+iframe.src = url.href;
+
+damage.addEventListener('click', async () => {
+    const snapshot = sheet.getSnapshot();
+    if (!snapshot?.actions.includes('health.damage')) return;
+
+    const result = await sheet.send({
+        requestId: crypto.randomUUID(),
+        characterId: snapshot.characterId,
+        executionId: snapshot.executionId,
+        expectedRevision: snapshot.revision,
+        action: { type: 'health.damage', amount: 8 },
+    });
+    console.log(result.phase);
+});
+
+window.addEventListener('pagehide', () => {
+    unsubscribe();
+    sheet.dispose();
+}, { once: true });
+```
+
+Слушатель `sheet.onResult` показывает промежуточное применение и позднее подтверждение записи.
+`sheet.subscribeStatus` позволяет погасить элементы интерфейса при отключении листа
+и вывести состояние подключения. Для запуска демо из исходного кода следуйте
+[инструкции в репозитории SDK](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo#локальный-запуск).
+
+## Принять отказ или потерю связи
+
+| Состояние | Что делать в интерфейсе |
+|---|---|
+| Ожидание подключения | Проверьте, что iframe показывает экран входа или выбранный лист. Если скрипт не получает ответ, сопоставьте точный origin листа и разрешение для origin хоста. |
+| Просмотр | Отображайте снимок. Список `actions` пуст, поэтому кнопки записи выключены. |
+| `rejected` с `revision_conflict` | Возьмите свежий снимок и предложите заново выбрать действие. |
+| `save_failed` | Покажите отказ после локального применения. После серверного конфликта нужно открыть лист заново и сверить данные. |
+| `unknown` | Сверьте состояние перед повторной попыткой. Пока открыта та же сессия, тот же ID запрашивает известный результат команды. При новой сессии автоматического повтора нет. |
+
+Для подключения своего origin используйте [контакты на странице встраивания](/doc/developers/embedding/#с-чего-начать).
+Лист обрабатывает команды в открытом iframe. Вход и разрешение доступа остаются внутри листа.
