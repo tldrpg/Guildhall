@@ -1,6 +1,6 @@
 ---
 title: 'Разработчикам'
-description: 'Раздел для сторонних разработчиков: встраивание листа персонажа в свой стол, формат датасетов и формат персонажа, как помочь проекту.'
+description: 'Раздел для сторонних разработчиков: Character API, встраивание листа персонажа, формат датасетов и формат персонажа, как помочь проекту.'
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
@@ -9,9 +9,12 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 стол, редактор датасетов, конвертер или интеграцию.
 
 <CardGrid>
+    <Card title="API персонажа" icon="document">
+        Подключите стол через OAuth, читайте состояние персонажей, отправляйте команды и принимайте события без SDK.
+        [Быстрый старт →](/doc/developers/character-api/) · [Справочник API v1 →](/doc/developers/character-api/reference/)
+    </Card>
     <Card title="Встраивание листа" icon="puzzle">
-        Встройте лист персонажа в свой стол через `iframe` и `postMessage` — SDK под MIT,
-        открытый протокол.
+        Откройте интерфейс листа внутри своего приложения через `iframe`.
         [Читать →](/doc/developers/embedding/)
     </Card>
     <Card title="Встраивание инструментов" icon="seti:config">

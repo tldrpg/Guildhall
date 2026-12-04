@@ -219,12 +219,20 @@ export default defineConfig({
                         items: [
                             { slug: 'developers', label: 'Обзор' },
                             {
-                                label: 'Встраивание листа',
+                                label: 'API персонажа',
                                 items: [
-                                    { slug: 'developers/embedding', label: 'Как встроить лист' },
-                                    { slug: 'developers/embedding/groups', label: 'Общие права за столом' },
+                                    { slug: 'developers/character-api', label: 'Быстрый старт' },
+                                    { slug: 'developers/character-api/reference', label: 'Справочник API v1' },
+                                    { slug: 'developers/embedding/character-api-demo', label: 'Демо' },
+                                ],
+                            },
+                            { slug: 'developers/embedding', label: 'Встраивание листа' },
+                            {
+                                label: 'Совместимость с iframe SDK',
+                                collapsed: true,
+                                items: [
+                                    { slug: 'developers/embedding/groups', label: 'Группы через iframe' },
                                     { slug: 'developers/embedding/sdk-guide', label: 'Справочник SDK' },
-                                    { slug: 'developers/embedding/character-api-demo', label: 'Демо API персонажа' },
                                     { slug: 'developers/embedding/bridge', label: 'Мосты для VTT' },
                                     { slug: 'developers/embedding/bridge-guide', label: 'Справочник моста' },
                                 ],

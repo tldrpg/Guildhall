@@ -1,6 +1,6 @@
 ---
 title: 'Демо API персонажа'
-description: 'Подключение открытого листа через SDK и интеграция стола с групповым Character API, схемой команд и потоком событий.'
+description: 'Попробуйте подключение стола к группе, игровой снимок, урон и повтор команды в браузере.'
 ---
 
 import { LinkButton } from '@astrojs/starlight/components';
@@ -9,256 +9,27 @@ import { LinkButton } from '@astrojs/starlight/components';
     Открыть демо
 </LinkButton>
 
-Демо запускается на отдельном origin. В нём можно увидеть обмен событиями между своим
-виртуальным столом и листом, а затем взять [исходный код демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo)
-для своей интеграции.
-
-Для синхронизации всей партии используйте [групповой API](#подключить-группу-к-столу-мастера).
-Пример с SDK ниже относится к интерфейсу одного встроенного листа.
-
-## Попробовать
-
-1. В списке персонажей ЛСС импортируйте готовый лист Миры Янтарной. У неё есть оружие, заклинание с зарядом и отдельный счётчик для проверки расхода. [Скачать тестового персонажа](https://longstoryshort.app/examples/character-api-demo.json)
-2. Нажмите «Выбрать группу». Войдите в ЛСС внутри iframe группы, затем выберите свою группу
-   в списке или создайте новую.
-3. Откройте тестового персонажа и подтвердите приглашение в листе. Откройте меню «Персонаж»
-   кликом или правой кнопкой по токену. В меню появятся атаки и заклинания из листа.
-4. Нажмите «Потратить заряд» у заклинания с доступными применениями. `applied` означает
-   изменение в открытом листе, `saved` подтверждает запись на сервере.
-5. Нажмите «Повторить тот же ID». Число отправок вырастет, остаток заряда сохранится.
-   Кнопка «Копировать JSON» копирует снимок и журнал.
-
-Демо также показывает текущие, максимальные и временные HP и позволяет наносить урон и лечить.
-Броски, выбор целей и эффекты заклинаний обрабатывает игровой стол. Команда `spell.spend-charge` списывает одно привязанное применение по правилам счётчика листа.
-
-## Подключить свой хост
-
-Ниже пример для страницы с `iframe#sheet`, элементом `#actions` для списка действий и кнопкой
-`#spend`. Подставьте код созданной или выбранной группы. В примере он берётся из параметра
-`groupCode`. В своём столе сохраните его из события `lss:group-selected`.
-[Локальный запуск демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo#локальный-запуск) · [Протокол групп](/doc/developers/embedding/groups/)
-
-```ts
-import { createBridgeSheetSource, SHEET_IFRAME_SANDBOX } from '@longstoryshort/vtt-sdk';
-
-const url = new URL('https://localhost:8000/iframe/characters/list/');
-const groupCode = new URLSearchParams(location.search).get('groupCode')?.trim();
-const iframe = document.querySelector<HTMLIFrameElement>('#sheet')!;
-const actions = document.querySelector<HTMLElement>('#actions')!;
-const spend = document.querySelector<HTMLButtonElement>('#spend')!;
-iframe.setAttribute('sandbox', SHEET_IFRAME_SANDBOX);
-
-const source = createBridgeSheetSource({
-    iframe,
-    allowedOrigins: [url.origin],
-    targetOrigin: url.origin,
-    characterApi: { sheetOrigin: url.origin },
-});
-const unsubscribeGroup = source.onEvent(event => {
-    if (event.type === 'lss:manifest' && groupCode) {
-        source.send({ type: 'lss:group-code', payload: { code: groupCode } });
-    }
-});
-
-const sheet = source.character;
-const unsubscribe = sheet.subscribeState(snapshot => {
-    const catalog = snapshot?.catalog;
-    actions.textContent = [
-        ...(catalog?.attacks.map(attack => attack.name) ?? []),
-        ...(catalog?.spells?.map(spell => spell.name) ?? []),
-    ].join(', ');
-    const shield = catalog?.spells?.find(spell => spell.catalogId === 'shield');
-    spend.disabled = !(snapshot?.actions.includes('spell.spend-charge') && shield?.charge && shield.charge.current >= 1);
-});
-iframe.src = url.href;
-
-spend.addEventListener('click', async () => {
-    const snapshot = sheet.getSnapshot();
-    const shield = snapshot?.catalog?.spells?.find(spell => spell.catalogId === 'shield');
-    if (!snapshot?.actions.includes('spell.spend-charge') || !shield?.charge || shield.charge.current < 1) return;
-
-    const result = await sheet.send({
-        requestId: crypto.randomUUID(),
-        characterId: snapshot.characterId,
-        executionId: snapshot.executionId,
-        expectedRevision: snapshot.revision,
-        action: { type: 'spell.spend-charge', spellId: shield.id },
-    });
-    console.log(result.phase);
-});
-
-window.addEventListener('pagehide', () => {
-    unsubscribe();
-    unsubscribeGroup();
-    source.dispose();
-}, { once: true });
-```
-
-`catalog.spells` содержит карточки текущего листа. Значение `null` означает, что список загружается
-или недоступен, например в текстовом режиме. `catalogId` — слаг записи, если он есть.
-Для команды расхода передавайте `id` из снимка. `charge.current` и `charge.max` показывают
-привязанный счётчик, а `snapshot.actions` — разрешённые виды команд.
-
-Группа задаёт, какой лист доступен столу. Снимок появляется после подтверждения членства
-в группе зарегистрированного интегратора. У листа с правом редактирования доступны разрешённые
-команды. Право просмотра даёт снимок с пустым `actions`.
-
-`sheet.onResult` показывает промежуточное применение и подтверждение записи. `sheet.subscribeStatus`
-позволяет отключить кнопки при разрыве связи. Подписки `source.onRoll` и `source.onEvent`
-продолжают отдавать броски и события группы.
+В демо вы играете роль мастера внешнего стола. Можно пригласить другого игрока или пройти обе роли самостоятельно в двух вкладках. Для своей интеграции используйте [быстрый старт](/doc/developers/character-api/) и [справочник API v1](/doc/developers/character-api/reference/).
 
 ## Подключить группу к столу мастера
 
-**Один поток ЛСС на подключённую группу.** Стол хранит состояние группы у себя и сам
-раздаёт нужные данные своим игрокам через уже существующий канал стола. Новый игрок или
-токен на карте не открывает новое подключение к ЛСС.
+1. Нажмите «Подключить стол». В LSS проверьте название кампании и права, затем нажмите «Разрешить». При первом подключении LSS создаст для кампании отдельную группу.
+2. Нажмите «Скопировать код» и передайте шесть символов игроку. Если пробуете сами, нажмите «Открыть мои листы». Список персонажей откроется в соседней вкладке.
+3. Игрок открывает своего персонажа, нажимает на портрет, выбирает «Комната» и вводит код. Имя сразу появится в списке «Персонажи за столом». Здесь мастер выбирает, с чьим листом работать.
+4. Оставьте лист открытым для проверки команд. Чтобы отключить персонажа, в том же меню нажмите «Выйти из комнаты» у нужной группы. Состав на столе обновится автоматически.
 
-```text
-Группа ЛСС → один поток SSE → сервер стола или вкладка мастера
-                            → канал самого стола → токены и клиенты игроков
-```
+Для экспериментов можно импортировать готового персонажа через меню «.json» в списке «Мои персонажи». У Миры есть рапира, заклинание с зарядом и отдельный счётчик. [Скачать лист Миры Янтарной](https://longstoryshort.app/examples/character-api-demo.json)
 
-В демо нажмите «Подключить стол». Мастер выбирает группу в ЛСС и выдаёт доступ столу.
-Стол обменивает код авторизации с PKCE S256 на `accessToken` и `roomId` через
-`POST /oauth/token`. Используйте токен как `Authorization: Bearer …` только в компоненте
-стола, который подключён к ЛСС. Клиентам игроков передавайте данные, доступные им по
-правилам вашего стола, без токена мастера. Для своего клиента согласуйте origin,
-точный callback и права `room:read` и `room:command`.
-[Как зарегистрировать интеграцию](/doc/developers/embedding/#с-чего-начать)
+После обновления страницы в той же вкладке демо само загружает состав группы и возобновляет поток событий. Если вы открыли демо в новой вкладке без сессии или прежний доступ истёк либо был отозван, нажмите «Подключить стол» и подтвердите доступ под тем же аккаунтом мастера. Игроки остаются в группе.
 
-Относительно `/character-api/v1/groups/{groupId}/` откройте один SSE через `fetch` на
-`GET events` с авторизацией и `Accept: text/event-stream`. Поток даёт начальное состояние
-и изменения всей группы.
+## Проверить первую запись
 
-| Событие | Что обновить на стороне стола |
-|---|---|
-| `roster` | Состав группы. Сопоставьте свой токен с `characterId`, уберите персонажей, которых больше нет в составе. |
-| `character` | Снимок персонажа по `characterId`. Это состояние целиком, не набор изменений. |
-| `command` | Квитанцию по `requestId`. Сам снимок не пересчитывайте из квитанции. |
+В панели «Действие персонажа» выберите `health.damage`, задайте `amount` равным `8` и нажмите «Выполнить действие». Дождитесь `saved` в журнале. У Миры из 20 текущих и 4 временных HP останутся 16 текущих и 0 временных. Проверьте их в листе или раскройте «Снимок персонажа (JSON)» на столе. Кнопка «Повторить тот же ID» возвращает ту же квитанцию. Урон применяется один раз.
 
-После разрыва заново прочитайте состав через `GET characters`, нужные снимки через
-`GET characters/{characterId}` и квитанции незавершённых команд по исходным `requestId`.
-Восстановите один групповой поток. Посмотреть реализацию авторизованного SSE можно в
-[сетевом клиенте демо](https://github.com/tldrpg/lss-vtt-sdk/blob/master/bridges/character-api-demo/src/room-client.ts).
+Чтобы проверить зависимость состояний, выберите `condition.add` и наложите `unconscious`. Затем вызовите `condition.remove` для `prone`. В журнале появятся `unchanged` и `reason: "unconscious"`. В листе чекбокс лежания останется включённым.
 
-### Проверить первую запись
+Для проверки броска выберите `weapon.attack.roll` и рапиру. Сверьте грани в `roll.record.parts` с карточкой дайсницы. Для проверки счётчика спишите одно использование через `resource.current.adjust`, затем верните запас через `resource.current.reset`. В обеих квитанциях виден фактический остаток.
 
-Импортируйте тестовый лист Миры Янтарной. Игрок вступает в группу и оставляет лист
-открытым в своей сессии, мастер подключает к той же группе стол. Для команды урона
-нужен открытый исполняющий лист, но он не заменяет и не дублирует подписку стола на группу.
+Если закрыть лист, доступность большинства команд изменится. [Как читать статусы команд](/doc/developers/character-api/reference/#статусы-команд).
 
-Выберите тестового персонажа по ID из `GET characters`. Проверьте, что его снимок
-`current` и в `actions` есть `health.damage`. Документ по ссылке `actionSchema` из
-снимка содержит параметры и примеры для доступных действий.
-[JSON Schema команд](https://longstoryshort.app/schema/v1/character-actions.json)
-
-Из 20 текущих и 4 временных HP после 8 урона должно остаться 16 текущих и 0 временных.
-В демо дождитесь `saved`, проверьте снимок и нажмите «Повторить тот же ID». HP должны
-остаться прежними. Ниже та же проверка по HTTP. Она временно читает статус через GET
-и не заменяет SSE для постоянной синхронизации.
-
-```js
-// apiOrigin — адрес API. roomId и accessToken — из ответа OAuth.
-async function checkDamage({ apiOrigin, roomId, accessToken, characterId }) {
-    const group = '/character-api/v1/groups/' + encodeURIComponent(roomId) + '/';
-    const target = 'characters/' + encodeURIComponent(characterId);
-    const room = new URL(group, apiOrigin);
-
-    async function request(path, body) {
-        const headers = { Authorization: 'Bearer ' + accessToken };
-        if (body) headers['Content-Type'] = 'application/json';
-        const response = await fetch(new URL(path, room), {
-            headers, credentials: 'omit', redirect: 'error',
-            method: body ? 'POST' : 'GET',
-            body: body && JSON.stringify(body),
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.json();
-    }
-
-    async function waitFor(read, matches) {
-        const deadline = Date.now() + 20_000;
-        do {
-            const data = await read();
-            if (matches(data)) return data;
-            await new Promise(resolve => setTimeout(resolve, 500));
-        } while (Date.now() < deadline);
-        throw new Error('Данные не обновились вовремя');
-    }
-
-    const before = await request(target);
-    const hp = before.snapshot?.hp;
-    if (before.freshness !== 'current' || !before.actions.includes('health.damage')
-        || hp?.current !== 20 || hp.temp !== 4) {
-        throw new Error('Нужен свежий тестовый лист с 20 HP и 4 временными HP');
-    }
-
-    const requestId = crypto.randomUUID();
-    console.log('ID команды', requestId); // сохраните для проверки при обрыве
-    const body = { requestId, action: { type: 'health.damage', amount: 8 } };
-    const commands = target + '/commands';
-    const status = commands + '/' + requestId;
-    await request(commands, body);
-    const receipt = await waitFor(() => request(status), value => {
-        if (value.phase === 'saved') return true;
-        if (['queued', 'claimed'].includes(value.phase)) return false;
-        throw new Error('Статус ' + requestId + ': ' + value.phase);
-    });
-    const after = await waitFor(() => request(target), state =>
-        state.freshness === 'current' && state.snapshotVersion >= receipt.serverVersion,
-    );
-    if (after.snapshot?.hp.current !== 16 || after.snapshot.hp.temp !== 0) {
-        throw new Error('Урон применился не так, как ожидалось');
-    }
-
-    const repeated = await request(commands, body);
-    const verified = await request(target);
-    if (repeated.phase !== 'saved' || repeated.serverVersion !== receipt.serverVersion
-        || verified.freshness !== 'current' || verified.snapshotVersion !== after.snapshotVersion
-        || verified.snapshot?.hp.current !== 16 || verified.snapshot.hp.temp !== 0) {
-        throw new Error('Повтор не вернул исходную запись');
-    }
-
-    return { requestId, hp: verified.snapshot.hp };
-}
-```
-
-`dice.formula.set` подставляет всю формулу в дайсницу открытого листа и возвращает
-`prepared`. `dice.formula.clear` принимает только `type`, очищает формулу и возвращает
-`cleared`. Игрок сам решает, когда бросить. Для немедленного броска используйте `dice.roll`.
-Если стол уже бросил кубы за персонажа, `dice.result.record` принимает готовое поле `result`
-и записывает итог в серверную Хронику один раз по `requestId`. Этот вариант работает и с закрытым листом.
-
-Кнопка «Проверить статус» в демо читает квитанцию по исходному ID. Повторный POST должен
-содержать тот же ID и тело. Новый ID означает самостоятельное игровое действие. Сетевой API
-хранит квитанцию минимум 24 часа с момента создания команды. Её можно запросить и после
-закрытия вкладки с действующим доступом к той же группе. При `unknown` команда могла
-выполниться. Прочитайте статус по исходному ID и свежие данные персонажа перед новым действием.
-
-### Обновить токен после команды
-
-| Что получил стол | Что делать |
-|---|---|
-| `queued` или `claimed` | Продолжайте ждать результат по тому же `requestId`. Пока лист сохраняет ручную правку игрока, ещё не выполненная команда может вернуться из `claimed` в `queued`. |
-| `saved` и `serverVersion` | Запись подтверждена. Обновите токен по событию `character` или GET персонажа. Для отображения результата нужен актуальный снимок с `freshness: "current"` и `snapshotVersion` не старше версии из квитанции. |
-| `rejected` с кодом `revision_conflict` | Другой редактор успел сохранить лист. Перечитайте персонажа и покажите новое состояние мастеру. Если он снова выберет действие, отправьте его с новым ID. |
-| HTTP 409 с `request_id_reused` | Этот ID уже занят другой командой. Для восстановления исходной используйте её прежние цель и параметры. |
-
-Например, у персонажа 15 HP. Стол наносит 7 урона, а игрок в исполняющей вкладке одновременно включает вдохновение. После сохранения у персонажа 8 HP и включено вдохновение. Когда придёт квитанция, возьмите HP из снимка. Повторное вычитание 7 из уже обновлённых 8 оставит на токене ошибочное значение 1 HP.
-
-## Принять отказ или потерю связи у встроенного листа
-
-Следующие состояния относятся к соединению SDK с листом в iframe.
-
-| Состояние | Что делать в интерфейсе |
-|---|---|
-| Ожидание подключения | Откройте лист, передайте код нужной группы и подтвердите вступление. Проверьте, что origin хоста разрешён и группа создана в контексте того же интегратора. |
-| Просмотр | Отображайте снимок. Список `actions` пуст, поэтому кнопки записи выключены. |
-| `rejected` с `revision_conflict` | Возьмите свежий снимок и предложите заново выбрать действие. |
-| `rejected` с `insufficient_resource` | Заряд исчерпан. Обновите доступность действия на токене. |
-| `rejected` с `unavailable` | Заклинание или его привязанный заряд недоступны. |
-| `save_failed` | Покажите отказ после локального применения. После серверного конфликта нужно открыть лист заново и сверить данные. |
-| `unknown` | Сверьте состояние перед повторной попыткой. Пока открыта та же сессия, тот же ID запрашивает известный результат команды. При новой сессии автоматического повтора нет. |
-
-Для подключения своего origin используйте [контакты на странице встраивания](/doc/developers/embedding/#с-чего-начать).
-Лист обрабатывает команды в открытом iframe. Игрок входит в ЛСС и подтверждает вступление в группу внутри листа.
+[Исходники и локальный запуск демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo)
