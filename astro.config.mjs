@@ -11,6 +11,9 @@ export default defineConfig({
     base: '/doc',
     // Matches the trailing-slash redirect nginx already enforces for the whole host.
     trailingSlash: 'always',
+    redirects: {
+        '/developers/embedding/groups/': '/doc/developers/embedding/rooms/',
+    },
     integrations: [
         starlight({
             title: 'База знаний',
@@ -228,10 +231,11 @@ export default defineConfig({
                             },
                             { slug: 'developers/embedding', label: 'Встраивание листа' },
                             {
-                                label: 'Совместимость с iframe SDK',
+                                label: 'iframe SDK',
+                                badge: { text: 'Устарел', variant: 'caution' },
                                 collapsed: true,
                                 items: [
-                                    { slug: 'developers/embedding/groups', label: 'Группы через iframe' },
+                                    { slug: 'developers/embedding/rooms', label: 'Комнаты через iframe' },
                                     { slug: 'developers/embedding/sdk-guide', label: 'Справочник SDK' },
                                     { slug: 'developers/embedding/bridge', label: 'Мосты для VTT' },
                                     { slug: 'developers/embedding/bridge-guide', label: 'Справочник моста' },
