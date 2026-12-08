@@ -1,6 +1,6 @@
 ---
 title: 'Демо API персонажа'
-description: 'Как подключить открытый лист, собрать меню атак и заклинаний и подтвердить расход заряда через SDK.'
+description: 'Попробуйте подключение стола к комнате, игровой снимок, урон и повтор команды в браузере.'
 ---
 
 import { LinkButton } from '@astrojs/starlight/components';
@@ -9,162 +9,33 @@ import { LinkButton } from '@astrojs/starlight/components';
     Открыть демо
 </LinkButton>
 
-Демо запускается на отдельном origin. В нём можно увидеть обмен событиями между своим
-виртуальным столом и листом, а затем взять [исходный код демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo)
-для своей интеграции.
+В публичном браузерном демо вы играете роль мастера внешнего стола. Можно пригласить другого игрока или пройти обе роли самостоятельно в двух вкладках. Для своей интеграции используйте [быстрый старт](/doc/developers/character-api/) и [справочник API v1](/doc/developers/character-api/reference/).
 
-## Попробовать
+## Подключить комнату
 
-1. Подготовьте тестового персонажа с заклинанием и привязанным зарядом.
-2. Нажмите «Выбрать группу». Войдите в ЛСС внутри iframe группы, затем выберите свою группу
-   в списке или создайте новую.
-3. Откройте тестового персонажа и подтвердите приглашение в листе. Откройте меню «Персонаж»
-   кликом или правой кнопкой по токену. В меню появятся атаки и заклинания из листа.
-4. Нажмите «Потратить заряд» у заклинания с доступными применениями. `applied` означает
-   изменение в открытом листе, `saved` подтверждает запись на сервере.
-5. Нажмите «Повторить тот же ID». Число отправок вырастет, остаток заряда сохранится.
-   Кнопка «Копировать JSON» копирует снимок и журнал.
+1. Нажмите «Подключить стол». В LSS проверьте название комнаты и права, затем нажмите «Разрешить». При первом подключении LSS создаст связанную комнату.
+2. Нажмите «Скопировать код» и передайте шесть символов игроку. Если пробуете сами, нажмите «Открыть мои листы». Список персонажей откроется в соседней вкладке.
+3. Игрок открывает своего персонажа, нажимает на портрет, выбирает «Комната» и вводит код. Имя сразу появится в списке «Персонажи за столом». Здесь мастер выбирает, с чьим листом работать.
+4. Оставьте лист открытым для проверки команд. Чтобы отключить персонажа, в том же меню нажмите «Выйти из комнаты» у нужной комнаты. Состав на столе обновится автоматически.
 
-Демо также показывает текущие, максимальные и временные HP и позволяет наносить урон и лечить.
-Броски, выбор целей и эффекты заклинаний обрабатывает игровой стол. Команда `spell.spend-charge` списывает одно привязанное применение по правилам счётчика листа.
+Для экспериментов можно импортировать готового персонажа через меню «.json» в списке «Мои персонажи». У Миры есть рапира, заклинание с зарядом и отдельный счётчик. [Скачать лист Миры Янтарной](https://longstoryshort.app/examples/character-api-demo.json)
 
-## Подключить свой хост
+Демо запоминает подключение в браузере мастера и само обновляет доступ. После обновления страницы, открытия новой вкладки или перезапуска того же браузера оно возвращается к той же комнате. Если хранилище браузера недоступно или очищено, доступ отозван либо стол не обновлялся 45 дней, нажмите «Подключить стол» под тем же аккаунтом мастера. Игроки остаются в комнате.
 
-Ниже пример для страницы с `iframe#sheet`, элементом `#actions` для списка действий и кнопкой
-`#spend`. Подставьте код созданной или выбранной группы. В примере он берётся из параметра
-`groupCode`. В своём столе сохраните его из события `lss:group-selected`.
-[Локальный запуск демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo#локальный-запуск) · [Протокол групп](/doc/developers/embedding/groups/)
+## Проверить первую запись
 
-```ts
-import { createBridgeSheetSource, SHEET_IFRAME_SANDBOX } from '@longstoryshort/vtt-sdk';
+В панели «Действие персонажа» выберите `health.damage`, задайте `amount` равным `8` и нажмите «Выполнить действие». Дождитесь `saved` в журнале. У Миры из 20 текущих и 4 временных HP останутся 16 текущих и 0 временных. Проверьте их в листе или раскройте «Снимок персонажа (JSON)» на столе. Кнопка «Повторить тот же ID» возвращает ту же квитанцию. Урон применяется один раз.
 
-const url = new URL('https://localhost:8000/iframe/characters/list/');
-const groupCode = new URLSearchParams(location.search).get('groupCode')?.trim();
-const iframe = document.querySelector<HTMLIFrameElement>('#sheet')!;
-const actions = document.querySelector<HTMLElement>('#actions')!;
-const spend = document.querySelector<HTMLButtonElement>('#spend')!;
-iframe.setAttribute('sandbox', SHEET_IFRAME_SANDBOX);
+Чтобы проверить зависимость состояний, выберите `condition.add` и наложите `unconscious`. Затем вызовите `condition.remove` для `prone`. В журнале появятся `unchanged` и `reason: "unconscious"`. В листе чекбокс лежания останется включённым.
 
-const source = createBridgeSheetSource({
-    iframe,
-    allowedOrigins: [url.origin],
-    targetOrigin: url.origin,
-    characterApi: { sheetOrigin: url.origin },
-});
-const unsubscribeGroup = source.onEvent(event => {
-    if (event.type === 'lss:manifest' && groupCode) {
-        source.send({ type: 'lss:group-code', payload: { code: groupCode } });
-    }
-});
+Для проверки броска выберите `weapon.attack.roll` и рапиру. Сверьте грани в `roll.record.parts` с карточкой дайсницы. Для проверки счётчика спишите одно использование через `resource.current.adjust`, затем верните запас через `resource.current.reset`. В обеих квитанциях виден фактический остаток.
 
-const sheet = source.character;
-const unsubscribe = sheet.subscribeState(snapshot => {
-    const catalog = snapshot?.catalog;
-    actions.textContent = [
-        ...(catalog?.attacks.map(attack => attack.name) ?? []),
-        ...(catalog?.spells?.map(spell => spell.name) ?? []),
-    ].join(', ');
-    const shield = catalog?.spells?.find(spell => spell.catalogId === 'shield');
-    spend.disabled = !(snapshot?.actions.includes('spell.spend-charge') && shield?.charge && shield.charge.current >= 1);
-});
-iframe.src = url.href;
+Если закрыть лист, доступность большинства команд изменится. [Как читать статусы команд](/doc/developers/character-api/reference/#статусы-команд).
 
-spend.addEventListener('click', async () => {
-    const snapshot = sheet.getSnapshot();
-    const shield = snapshot?.catalog?.spells?.find(spell => spell.catalogId === 'shield');
-    if (!snapshot?.actions.includes('spell.spend-charge') || !shield?.charge || shield.charge.current < 1) return;
+На API 4.7.6 попробуйте сделать открытый бросок или сотворить заклинание прямо в подключённом листе, не отправляя команду со стола. Демо получит `roll` или `spell.cast` в том же потоке. Броски атаки и эффектов каста входят в `spell.cast` и не дублируются отдельными записями. [Форматы событий](/doc/developers/character-api/reference/#поток-событий)
 
-    const result = await sheet.send({
-        requestId: crypto.randomUUID(),
-        characterId: snapshot.characterId,
-        executionId: snapshot.executionId,
-        expectedRevision: snapshot.revision,
-        action: { type: 'spell.spend-charge', spellId: shield.id },
-    });
-    console.log(result.phase);
-});
+## Если у стола есть сервер
 
-window.addEventListener('pagehide', () => {
-    unsubscribe();
-    unsubscribeGroup();
-    source.dispose();
-}, { once: true });
-```
+Сетевое демо и [серверный пример](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo#серверный-стол-с-автообновлением) используют один код обновления доступа. Отличается только место хранения токенов. [Контракт обновления токена](/doc/developers/character-api/reference/#обновление-токена)
 
-`catalog.spells` содержит карточки текущего листа. Значение `null` означает, что список загружается
-или недоступен, например в текстовом режиме. `catalogId` — слаг записи, если он есть.
-Для команды расхода передавайте `id` из снимка. `charge.current` и `charge.max` показывают
-привязанный счётчик, а `snapshot.actions` — разрешённые виды команд.
-
-Группа задаёт, какой лист доступен столу. Снимок появляется после подтверждения членства
-в группе зарегистрированного интегратора. У листа с правом редактирования доступны разрешённые
-команды. Право просмотра даёт снимок с пустым `actions`.
-
-`sheet.onResult` показывает промежуточное применение и подтверждение записи. `sheet.subscribeStatus`
-позволяет отключить кнопки при разрыве связи. Подписки `source.onRoll` и `source.onEvent`
-продолжают отдавать броски и события группы.
-
-## Нанести урон из панели мастера
-
-Откройте демо в двух браузерных сессиях. Игрок входит в ЛСС, открывает лист и принимает штатное
-приглашение. Мастер входит под своим аккаунтом в режиме «Режим мастера», выбирает ту же группу и
-персонажа. Команда проходит проверку роли мастера и членства цели. Урон применяет открытый лист
-игрока. Фаза `saved` подтверждает запись.
-
-Для своего стола используйте существующую страницу группы по адресу
-`/iframe/group/?client=dev&roomCommands=1&code=…` на локальном стенде. Загрузите её в iframe
-после подключения SDK. Получив `lss:group-selected`, запросите состав через
-`lss:group-members-request`. Событие `lss:group-members` содержит `groupId` и список персонажей
-с `characterId` и именем. Подставьте ID выбранного токена в команду.
-
-```ts
-import { createBridgeSheetSource } from '@longstoryshort/vtt-sdk';
-
-const groupFrame = document.querySelector<HTMLIFrameElement>('#group')!;
-const sheetOrigin = 'https://localhost:8000';
-const groupSource = createBridgeSheetSource({
-    iframe: groupFrame,
-    allowedOrigins: [sheetOrigin],
-    targetOrigin: sheetOrigin,
-    roomCharacters: { sheetOrigin },
-});
-
-groupSource.onEvent(event => {
-    if (event.type === 'lss:group-selected') {
-        groupSource.send({
-            type: 'lss:group-members-request',
-            payload: { groupId: event.payload.groupId },
-        });
-    }
-});
-groupSource.roomCharacters.onResult(result => console.log(result.phase));
-
-async function damageToken(roomId: string, characterId: string, amount: number) {
-    return groupSource.roomCharacters.send({
-        version: 1,
-        roomId,
-        characterId,
-        requestId: crypto.randomUUID(),
-        action: { type: 'health.damage', amount },
-    });
-}
-```
-
-При неизвестном исходе для сверки отправьте ту же команду с тем же ID. Для новой атаки создайте
-новый ID. Команда для закрытого листа истекает, если её никто не забрал. Полное редактирование
-остаётся персональным правом.
-
-## Принять отказ или потерю связи
-
-| Состояние | Что делать в интерфейсе |
-|---|---|
-| Ожидание подключения | Откройте лист, передайте код нужной группы и подтвердите вступление. Проверьте, что origin хоста разрешён и группа создана в контексте того же интегратора. |
-| Просмотр | Отображайте снимок. Список `actions` пуст, поэтому кнопки записи выключены. |
-| `rejected` с `revision_conflict` | Возьмите свежий снимок и предложите заново выбрать действие. |
-| `rejected` с `insufficient_resource` | Заряд исчерпан. Обновите доступность действия на токене. |
-| `rejected` с `unavailable` | Заклинание или его привязанный заряд недоступны. |
-| `save_failed` | Покажите отказ после локального применения. После серверного конфликта нужно открыть лист заново и сверить данные. |
-| `unknown` | Сверьте состояние перед повторной попыткой. Пока открыта та же сессия, тот же ID запрашивает известный результат команды. При новой сессии автоматического повтора нет. |
-
-Для подключения своего origin используйте [контакты на странице встраивания](/doc/developers/embedding/#с-чего-начать).
-Лист обрабатывает команды в открытом iframe. Игрок входит в ЛСС и подтверждает вступление в группу внутри листа.
+[Исходники и локальный запуск демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo)

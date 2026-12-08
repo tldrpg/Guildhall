@@ -21,9 +21,9 @@ docs/
   developers/            → /doc/developers/...         топик Разработчикам
 ```
 
-Раздел «Разработчикам» — обзорный вход для внешних интеграторов. Справочник по API
-живёт в репозитории [tldrpg/lss-vtt-sdk](https://github.com/tldrpg/lss-vtt-sdk) рядом
-с кодом и версионируется вместе с ним; сюда он намеренно не копируется.
+В разделе «Разработчикам» находятся [быстрый старт Character API](docs/developers/character-api/index.mdx),
+[справочник API v1](docs/developers/character-api/reference.mdx) и документация по встраиванию листа.
+Исходники примеров и устаревшего iframe SDK находятся в [tldrpg/lss-vtt-sdk](https://github.com/tldrpg/lss-vtt-sdk).
 
 Пути страниц Long Story Short намеренно совпадают с теми, что были на сайте
 до переезда с Gatsby, — проиндексированные URL не меняются.

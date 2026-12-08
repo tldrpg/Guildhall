@@ -22,9 +22,15 @@ const pages = globSync('**/*.html', { cwd: DIST }).filter((rel) => rel !== '404.
 let failures = 0;
 let faqPages = 0;
 let withBreadcrumb = 0;
+let redirects = 0;
 
 for (const rel of pages) {
     const html = readFileSync(path.join(DIST, rel), 'utf8');
+    // Astro emits standalone redirect stubs, not documents with a Starlight head.
+    if (html.startsWith('<!doctype html><title>Redirecting to:') && html.includes('<meta http-equiv="refresh"')) {
+        redirects += 1;
+        continue;
+    }
     const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 
     if (!match) {
@@ -83,6 +89,6 @@ for (const rel of pages) {
 }
 
 console.log(
-    `Проверено ${pages.length} страниц: FAQPage — ${faqPages}, с хлебными крошками — ${withBreadcrumb}, ошибок: ${failures}`
+    `Проверено ${pages.length - redirects} страниц: FAQPage — ${faqPages}, с хлебными крошками — ${withBreadcrumb}, ошибок: ${failures}`
 );
 process.exit(failures > 0 ? 1 : 0);
