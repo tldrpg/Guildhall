@@ -226,6 +226,7 @@ export default defineConfig({
                                 label: 'API персонажа',
                                 items: [
                                     { slug: 'developers/character-api', label: 'Быстрый старт' },
+                                    { slug: 'developers/character-api/external-rolls', label: 'Внешние броски' },
                                     { slug: 'developers/character-api/reference', label: 'Справочник API v1' },
                                     { slug: 'developers/embedding/character-api-demo', label: 'Демо' },
                                 ],
