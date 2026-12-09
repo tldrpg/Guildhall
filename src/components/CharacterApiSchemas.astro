@@ -1,0 +1,41 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import contract from '../../public/schema/character-api-v1.json';
+
+interface Props {
+    operations?: string[];
+    schemas?: string[];
+}
+
+const { operations = [], schemas = [] } = Astro.props;
+const byId = new Map(
+    Object.entries(contract.paths).flatMap(([path, methods]) =>
+        Object.entries(methods).map(([method, operation]) =>
+            [operation.operationId, { label: `${method.toUpperCase()} ${path}`, operation }] as const)),
+);
+const definitions: Record<string, unknown> = contract.components.schemas;
+const render = (data: unknown) => JSON.stringify(data, null, 2);
+
+const endpoints = operations.map((id) => {
+    const endpoint = byId.get(id);
+    if (!endpoint) throw new Error(`Unknown Character API operation: ${id}`);
+    return endpoint;
+});
+const blocks = schemas.map((name) => {
+    if (!(name in definitions)) throw new Error(`Unknown Character API schema: ${name}`);
+    return { name, schema: definitions[name] };
+});
+---
+
+{endpoints.map(({ label, operation }) => (
+    <details>
+        <summary><code>{label}</code></summary>
+        <Code code={render(operation)} lang="json" />
+    </details>
+))}
+{blocks.map(({ name, schema }) => (
+    <details id={name} open={name === 'Snapshot'}>
+        <summary><code>{name}</code></summary>
+        <Code code={render(schema)} lang="json" />
+    </details>
+))}

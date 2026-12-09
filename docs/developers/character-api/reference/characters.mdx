@@ -1,0 +1,127 @@
+---
+title: 'Состав комнаты и снимок персонажа'
+description: 'Полные форматы состава комнаты, состояния персонажа и игрового снимка.'
+---
+
+import CharacterApiSchemas from '../../../../src/components/CharacterApiSchemas.astro';
+
+Адреса ниже указаны относительно `https://api.longstoryshort.app/character-api/v1/rooms/{roomId}`. Передайте Bearer-токен с правом `room:read`.
+
+## Состав комнаты
+
+`GET /characters` возвращает подключённых персонажей. Если их нет, массив `characters` пуст.
+
+`color` — цвет сообщений из листа в формате `#RRGGBB`. Если цвет не задан, поля нет.
+
+```json
+{
+  "characters": [
+    { "characterId": "654000000000000000000002", "name": "Мира Янтарная", "color": "#FF9800" }
+  ]
+}
+```
+
+## Состояние персонажа
+
+`GET /characters/{characterId}` возвращает игровой снимок, а не исходный документ листа.
+
+| Поле | Тип и значение |
+| --- | --- |
+| `characterId` | Строка. Идентификатор персонажа. |
+| `serverVersion` | Строка ISO 8601. Версия сохранённого листа. |
+| `snapshotVersion` | Строка ISO 8601 или `null`. Версия последнего снимка. |
+| `freshness` | `current`, если версии совпадают, `stale`, если снимок отстаёт, `missing`, если снимка ещё нет. |
+| `snapshot` | Объект игрового состояния или `null`. Например, `hp.current`, `hp.max`, `hp.temp`, ресурсы и каталог доступного снаряжения и заклинаний. |
+| `actions` | Массив строк. Виды доступных сейчас команд. Для доступа только на чтение массив пуст. |
+| `actionSchema` | URL опубликованной JSON Schema для поля `action` в запросе команды. |
+
+Схему, которой сервер проверяет команды, можно получить без токена по `GET /character-api/v1/schema/character-actions.json`.
+
+Пример ответа с правом только на чтение, когда снимок ещё не опубликован:
+
+```json
+{
+  "characterId": "654000000000000000000002",
+  "serverVersion": "2026-11-30T12:00:00.000Z",
+  "snapshotVersion": null,
+  "freshness": "missing",
+  "snapshot": null,
+  "actions": [],
+  "actionSchema": "https://longstoryshort.app/schema/v1/character-actions.json"
+}
+```
+
+Пример полного ответа с опубликованным снимком. В массивах и словарях показано по несколько записей.
+
+```json
+{
+  "characterId": "654000000000000000000002",
+  "serverVersion": "2026-12-09T12:00:00.000Z",
+  "snapshotVersion": "2026-12-09T12:00:00.000Z",
+  "freshness": "current",
+  "snapshot": {
+    "characterId": "654000000000000000000002",
+    "name": "Мира Янтарная",
+    "race": "Человек",
+    "class": "Воин",
+    "level": 3,
+    "experience": 900,
+    "hp": { "current": 16, "max": 20, "temp": 0, "isDying": false, "deathFails": 0, "deathSuccesses": 0 },
+    "ac": 16,
+    "attributes": {
+      "str": { "label": "Сила", "score": 16, "modifier": 3 },
+      "dex": { "label": "Ловкость", "score": 14, "modifier": 2 }
+    },
+    "saves": { "str": { "label": "Сила", "modifier": 5 } },
+    "skills": [{ "id": "athletics", "label": "Атлетика", "modifier": 5, "isProf": true }],
+    "passives": { "perception": { "label": "Внимательность", "value": 12 } },
+    "initiative": 2,
+    "speed": 30,
+    "jump": { "highRun": 6, "highStand": 3, "longRun": 16, "longStand": 8 },
+    "inspiration": false,
+    "conditions": [],
+    "statuses": [],
+    "exhaustion": 0,
+    "attacks": [{ "id": "sword", "name": "Длинный меч", "attackBonus": "+5", "damage": "1d8+3", "damageType": "рубящий" }],
+    "spellcasting": {},
+    "spellSlots": [],
+    "spellPactSlots": [],
+    "preparedSpells": [],
+    "resources": [{ "id": "torch", "name": "Факелы", "current": 2, "max": 4 }],
+    "hitDice": { "die": "d10", "current": 2, "max": 3, "multi": {} },
+    "coins": { "gp": 25, "total": 25 },
+    "catalog": {
+      "attacks": [{ "id": "sword", "name": "Длинный меч", "attackBonus": 5, "damage": "1d8+3", "damageType": "рубящий" }],
+      "skills": [{ "id": "athletics", "name": "Атлетика" }],
+      "spells": []
+    }
+  },
+  "actions": ["health.damage", "health.heal", "weapon.attack.roll", "dice.result.record"],
+  "actionSchema": "https://longstoryshort.app/schema/v1/character-actions.json"
+}
+```
+
+`hp.current` — новое абсолютное значение HP, не дельта. Событие SSE `character` несёт тот же ответ целиком. Если у общего токена несколько источников обновления, применяйте актуальный снимок и не выполняйте повторно изменение HP.
+
+Идентификатор и имя входят в снимок. Цвет сообщений приходит в составе комнаты, а не в `snapshot`. Аватар приходит в `snapshot.avatar`, если на листе задано JPEG-изображение. Поля, которых не было при публикации снимка, сервер не добавляет. Снимок — не JSON экспорта листа.
+
+Поля снимка зависят от листа и его редакции. Чтобы адресовать действие, берите `id` из записи, а не её отображаемое имя.
+
+| Параметр действия | Где взять ID |
+| --- | --- |
+| `weaponId` | `snapshot.catalog.attacks[].id` |
+| `spellId` | `snapshot.catalog.spells[].id`, не `catalogId` |
+| `skillId` | `snapshot.catalog.skills[].id` |
+| `resourceId` | `snapshot.resources[].id` |
+
+`catalog.spells: null` означает, что список ещё загружается или недоступен. Пустой массив означает, что список загружен и записей нет.
+
+После `saved` дождитесь снимка с `freshness: "current"` и `snapshotVersion` не старше `serverVersion` из квитанции.
+
+## Схемы запросов и ответов
+
+<CharacterApiSchemas operations={['getRoster', 'getCharacter']} />
+
+<CharacterApiSchemas schemas={['CharacterId', 'Roster', 'RosterMember', 'CharacterState', 'Snapshot', 'SnapshotHealth', 'Attribute', 'SavingThrow', 'Skill', 'Passive', 'Status', 'SnapshotAttack', 'SpellSlot', 'SnapshotResource', 'Catalog', 'CatalogAttack', 'CatalogSkill', 'CatalogSpell']} />
+
+[Формат события character](/doc/developers/character-api/reference/events/#поток-событий) · [Ошибки HTTP](/doc/developers/character-api/reference/errors/#ошибки-http)

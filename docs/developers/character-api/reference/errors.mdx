@@ -1,0 +1,25 @@
+---
+title: 'Ошибки Character API'
+description: 'Статусы HTTP, тела ошибок, OAuth-ошибки и лимиты запросов.'
+---
+
+import CharacterApiSchemas from '../../../../src/components/CharacterApiSchemas.astro';
+
+## Ошибки HTTP
+
+| Код | Что означает |
+| --- | --- |
+| `400` | Некорректный ID, параметры запроса или форма `action`. |
+| `401` | Токен отсутствует, недействителен или истёк. |
+| `403` | Токен не для этой комнаты, разрешение отозвано или не хватает scope. |
+| `404` | Запрошенный персонаж не в комнате, не существует или квитанция не найдена. |
+| `409` | `request_id_reused` означает, что ID занят другой командой. `external_roll_expired` — истёк срок ответа на запрос броска, `dice_executor_busy` — занят старый исполнитель. |
+| `429` | При включённом лимите приёма команда не поставлена в очередь. Дождитесь `Retry-After` и повторите запрос с тем же ID. |
+
+Ошибка HTTP и `phase: "rejected"` — разные случаи. Например, без поддерживающего действие открытого листа POST может вернуть `201` с `phase: "rejected"` и `code: "unavailable"`.
+
+HTTP-ошибка может содержать `message` (строку или список ошибок проверки полей) либо машинный `code`. Для обновления OAuth `400 { "error": "invalid_grant" }` означает, что обновление не принято, а `401 { "error": "invalid_client" }` — что клиент не прошёл проверку. Лимит `429` возвращает `Retry-After` в секундах и тело `{ "statusCode": 429, "code": "rate_limit_exceeded" }`.
+
+## Полные схемы
+
+<CharacterApiSchemas schemas={['HttpError', 'CodedError', 'InvalidGrant', 'InvalidClient', 'RateLimitError']} />

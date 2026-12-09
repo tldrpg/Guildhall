@@ -1,0 +1,110 @@
+---
+title: 'События и внешний исполнитель Character API'
+description: 'Полные форматы SSE-событий, игрового броска, каста и регистрации исполнителя.'
+---
+
+import CharacterApiSchemas from '../../../../src/components/CharacterApiSchemas.astro';
+
+## Поток событий
+
+`GET /events` принимает Bearer-токен и открывает `text/event-stream`. В браузере используйте `fetch` с заголовками `Authorization` и `Accept: text/event-stream`. Токен не передаётся в URL.
+
+| SSE-событие | JSON в `data` |
+| --- | --- |
+| `roster` | Ответ [GET /characters](/doc/developers/character-api/reference/characters/#состав-комнаты), полный состав комнаты. При подключении приходит начальное состояние. Сохранение нового цвета или его очистка тоже обновляет состав. |
+| `character` | Ответ [`GET /characters/{characterId}`](/doc/developers/character-api/reference/characters/#состояние-персонажа), полное доступное состояние персонажа, не набор изменений. |
+| `command` | [Квитанция](/doc/developers/character-api/reference/commands/#статусы-команд) по `requestId`. Не пересчитывайте снимок из квитанции. |
+| `roll` | `{ id, characterId, roll, originRequestId? }`. Открытый бросок. Формат `roll` совпадает с квитанцией броска. |
+| `spell.cast` | `{ id, characterId, spell, rolls }`. Завершённый каст в листе. Объект `spell` содержит `id`, `name`, базовый `level`, фактический `castLevel`, `payment` и необязательную карточку `card`. Массив `rolls` содержит готовые записи атаки и эффектов в формате `roll` или пуст, если бросков не было. |
+| `roll.executor`, `roll.request` | [Готовность исполнителя и запрос броска](#внешнее-исполнение-броска) в режиме `rollExecutor`. |
+| `heartbeat` | `{}`. Сигнал живого соединения каждые 25 секунд. |
+
+```text
+event: roster
+data: {"characters":[{"characterId":"654000000000000000000002","name":"Мира Янтарная","color":"#FF9800"}]}
+
+```
+
+Части каста приходят в `spell.cast`, а не отдельными событиями `roll`. Возможные значения `spell.payment` — `spells`, `spellsPact`, `charge`, `ritual`, `none`. Броски с видимостью `gm` или `blind` и касты с такими бросками не публикуются.
+
+`roll` и `spell.cast` приходят только в комнаты, для которых игрок оставил включённым «Отправлять сообщения». Это не влияет на состав, снимки и квитанции. Во всех получивших событие комнатах его `id` одинаков.
+
+Если бросок выполнен по команде, `rollId` из квитанции совпадает с `id` события `roll`. В комнате, отправившей команду, в событии также есть `originRequestId`. Используйте эти поля, чтобы не показывать один бросок дважды.
+
+### Карточка заклинания
+
+`spell.card` содержит доступные на момент каста поля. Все они необязательны.
+
+| Поле | Значение |
+| --- | --- |
+| `range` | Дистанция применения. Для `ft` (футы) и `mi` (мили) содержит числовой `value` и, если задана, дальнюю границу `long`. Остальные значения `unit` — `self`, `touch`, `sight`, `spec` (особая), `any` (не ограничена). |
+| `area` | `shape`, положительный `size` и `unit` (`ft` или `mi`). `size` — радиус для `sphere`, `radius`, `cylinder`, длина для `line`, `cone`, `wall` и сторона для `cube`, `square`. Числовые `width` и `height` приходят, если известны, в той же единице. |
+| `save` | `{ ability, dc }` с фактической КС этого заклинания. Коды характеристик — `str`, `dex`, `con`, `int`, `wis`, `cha`. |
+| `attack` | `{ type, bonus, rollIndex? }` для атаки заклинанием. `type` равен `melee` или `ranged`. По `rollIndex` в `rolls` находится результат с фактическими модификаторами. |
+| `effects` | Массив `{ kind, formula, damageType?, rollIndex? }`. `kind` — `damage`, `healing` или `temporaryHp`. `formula` учитывает уровень сотворения и значения листа до броска. Для урона `damageType` — код из данных заклинания, например `fire`. Если часть бросили, `rollIndex` указывает на её фактический результат в `rolls`. |
+| `slug`, `source` | Идентификатор по имени и сведения об источнике `{ book?, page?, rules?, revision? }`, когда они есть в каталоге. |
+| `target` | Вид цели `type` (`creature`, `object`, `space`, `self`) и, если задано, число `count`. Это описание заклинания, не выбранные цели. |
+| `castingTime`, `duration` | Время сотворения `{ type, value?, condition? }` (`action`, `bonus`, `reaction`, `minute`, `hour`) и длительность `{ unit, value? }` (`inst`, `round`, `minute`, `hour`, `day`, `disp`, `dstr`, `spec`). |
+| `edition`, `school`, `concentration`, `ritual` | Редакция карточки, код школы и признаки концентрации и возможности ритуала. Фактический способ сотворения по-прежнему в `spell.payment`. |
+| `components`, `materials`, `description` | Признаки `verbal`, `somatic`, `material`, сведения о материалах `{ text?, cost?, consumed? }` и описание обычным текстом, если его удалось получить. |
+
+`rollIndex` отсчитывается с нуля и указывает на результат в `rolls`. Без индекса броска не было. `target` описывает возможные цели, а не выбранные. Последствия спасбросков в структурированные эффекты не входят.
+
+### Восстановление потока
+
+При обрыве переоткройте поток той же комнаты. Если рабочий токен истекает, сначала [обновите его](/doc/developers/character-api/reference/authorization/#обновление-токена).
+
+При переподключении SSE присылает состав и снимки заново. Статусы незаконченных команд прочитайте через GET по исходным ID. Ручные броски и касты не повторяются. `Last-Event-ID` не поддерживается.
+
+При `401` обновите токен и повторите запрос один раз. Если ответ на POST потерялся, сначала проверьте статус. При повторной отправке сохраните тело и `requestId`.
+
+<span id="стол-как-исполнитель-броска" aria-hidden="true"></span>
+
+### Внешнее исполнение броска
+
+Откройте поток комнаты через `GET /events?rollExecutor=<id>` с правами `room:read room:command`. Если поток уже открыт, переоткройте его с этим параметром. Используйте случайный ID исполнителя и сохраняйте его при переподключении.
+
+- `roll.executor` с `enabled: true` подтверждает готовность. Игрок выбирает «Управление бросками» у приложения на открытом листе.
+- `enabled: false`, `code: "busy"` означает, что в комнате уже есть исполнитель. Поток продолжает доставлять обычные события.
+- Готовность действует, пока открыт поток. Чтобы выключить исполнение, переоткройте поток без `rollExecutor`.
+
+`roll.request` содержит `requestId`, `characterId`, формулу `formula` и срок ответа `expiresAt`. Необязательные поля — `title` и `intent`. Режим `intent` бывает `normal` (по умолчанию), `advantage` или `disadvantage`.
+
+Ответьте по `POST /characters/{characterId}/commands`. В обоих полях ID укажите `requestId` из события. Например, для `2d6+1d8-2` с гранями 3, 4 и 8 отправьте запрос ниже. LSS вычислит итог 13.
+
+```json
+{
+  "requestId": "roll-1",
+  "action": {
+    "type": "dice.result.record",
+    "rollRequestId": "roll-1",
+    "faces": [3, 4, 8]
+  }
+}
+```
+
+[JSON Schema ответа на бросок (`action`)](https://longstoryshort.app/schema/v1/character-actions.json#/definitions/dice.result.record)
+
+Передайте до 4096 сырых граней в порядке броска, включая сброшенные кости, взрывы и перебросы. Лишние, пропущенные или недопустимые значения отклоняются. Вместо `faces` можно передать случайный целочисленный `seed` от 0 до 4294967295. LSS воспроизведёт по нему грани и рассчитает итог.
+
+При повторной доставке `roll.request` верните те же грани или тот же `seed` с исходным ID. Если ответ ещё не принят к `expiresAt`, LSS отклонит его. Части одного действия могут прийти отдельными запросами. Например, формула урона после атаки уже учитывает крит.
+
+[Проверить в демо](/doc/developers/character-api/external-rolls/#попробуйте-в-демо)
+
+## Схемы запроса и событий
+
+В открытом потоке имя события передаётся строкой `event:`, а соответствующий JSON — строкой `data:`. В OpenAPI схема каждого `data` указана в `x-sse-events`. Для `roster` и `character` используйте [схемы состава и снимка](/doc/developers/character-api/reference/characters/#состояние-персонажа), для `command` — [схему квитанции](/doc/developers/character-api/reference/commands/#статусы-команд).
+
+<CharacterApiSchemas operations={['streamEvents']} />
+
+<CharacterApiSchemas schemas={['RollExecutorEvent', 'RollRequestEvent', 'RollEvent', 'SpellCastEvent', 'SpellCast', 'SpellCard', 'SpellCard_positive', 'SpellCard_distanceUnit', 'SpellCard_rollIndex', 'Heartbeat']} />
+
+[Формат RoomRoll](https://longstoryshort.app/schema/v1/character-actions.json#/definitions/roomRoll) · [Ошибки HTTP](/doc/developers/character-api/reference/errors/#ошибки-http)
+
+## Прежняя регистрация исполнителя
+
+`PUT /dice-executor` и параметр `diceExecutor` сохранены для старых клиентов. Для новых подключений используйте `GET /events?rollExecutor=<id>`.
+
+<CharacterApiSchemas operations={['configureLegacyExecutor']} />
+
+<CharacterApiSchemas schemas={['ConfigureLegacyExecutorRequest', 'ConfigureLegacyExecutorResponse']} />

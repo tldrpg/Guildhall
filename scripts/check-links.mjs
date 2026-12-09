@@ -20,6 +20,7 @@ if (!existsSync(DIST)) {
 }
 
 const pages = globSync('**/*.html', { cwd: DIST });
+const downloads = new Set(globSync('**/*.json', { cwd: DIST }).map((rel) => `${BASE}/${rel}`));
 
 const urlOf = (rel) => `${BASE}/${rel.replace(/index\.html$/, '').replace(/\.html$/, '/')}`;
 
@@ -50,6 +51,7 @@ for (const rel of pages) {
 
         checked += 1;
         const [urlPath, anchor] = href.split('#');
+        if (!anchor && downloads.has(urlPath)) continue;
         const target = urlPath.endsWith('/') ? urlPath : `${urlPath}/`;
 
         if (!known.has(target)) {

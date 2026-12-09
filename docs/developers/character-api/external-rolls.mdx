@@ -18,10 +18,10 @@ description: 'Получайте формулы бросков из листа �
 
 ## Добавьте в приложение
 
-1. Откройте [общий поток комнаты](/doc/developers/character-api/reference/#поток-событий) с правами `room:read room:command` и параметром `rollExecutor=<id>`. Дождитесь `roll.executor` с `enabled: true`. После этого игрок может выбрать приложение в листе.
+1. Откройте [общий поток комнаты](/doc/developers/character-api/reference/events/#поток-событий) с правами `room:read room:command` и параметром `rollExecutor=<id>`. Дождитесь `roll.executor` с `enabled: true`. После этого игрок может выбрать приложение в листе.
 2. Получив `roll.request`, выполните бросок и верните результат через `dice.result.record`. Например, для `2d6+1d8-2` с выпавшими гранями 3, 4 и 8 отправьте `faces: [3, 4, 8]`. Лист покажет итог 13.
 3. Если запрос пришёл повторно, верните тот же результат с исходным ID. Не бросайте заново.
 
 [JSON Schema ответа на бросок (`action`)](https://longstoryshort.app/schema/v1/character-actions.json#/definitions/dice.result.record)
 
-[Форматы событий и ответа](/doc/developers/character-api/reference/#внешнее-исполнение-броска) · [Код демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo)
+[Форматы событий и ответа](/doc/developers/character-api/reference/events/#внешнее-исполнение-броска) · [Код демо](https://github.com/tldrpg/lss-vtt-sdk/tree/master/bridges/character-api-demo)

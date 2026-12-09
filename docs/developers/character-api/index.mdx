@@ -48,7 +48,7 @@ if (savedRoomId) authorize.searchParams.set('room_id', savedRoomId);
 
 Перед переходом на `authorize.href` сохраните `state` и `verifier` в сессии мастера на бэкенде. Для каждого подключения создавайте их заново.
 
-На callback сверьте `state` с сохранённым значением и удалите данные попытки из сессии. Затем [обменяйте `code` на токены](/doc/developers/character-api/reference/#обмен-кода-на-токен), передав сохранённый `verifier` как `code_verifier`. Сохраните токены и `room_id` на бэкенде.
+На callback сверьте `state` с сохранённым значением и удалите данные попытки из сессии. Затем [обменяйте `code` на токены](/doc/developers/character-api/reference/authorization/#обмен-кода-на-токен), передав сохранённый `verifier` как `code_verifier`. Сохраните токены и `room_id` на бэкенде.
 
 ## 3. Подключите персонажа
 
@@ -62,12 +62,12 @@ curl --fail-with-body \
   "https://api.longstoryshort.app/character-api/v1/rooms/$ROOM_ID/characters"
 ```
 
-Ответ содержит массив `characters`. Используйте `characterId` для [чтения состояния](/doc/developers/character-api/reference/#состояние-персонажа) и [отправки команд](/doc/developers/character-api/reference/#отправка-команды).
+Ответ содержит массив `characters`. Используйте `characterId` для [чтения состояния](/doc/developers/character-api/reference/characters/#состояние-персонажа) и [отправки команд](/doc/developers/character-api/reference/commands/#отправка-команды).
 
 Так как все команды выполняются с правами мастера (с помощью его токена), ваше приложение должно проверять право игрока совершить то или иное действие.
 
 ## 4. Подпишитесь на события
 
-Откройте один [SSE-поток](/doc/developers/character-api/reference/#поток-событий) на комнату. По нему приходят состав, состояния персонажей, квитанции команд и игровые события. После [обновления токена](/doc/developers/character-api/reference/#обновление-токена) переоткройте поток для той же комнаты.
+Откройте один [SSE-поток](/doc/developers/character-api/reference/events/#поток-событий) на комнату. По нему приходят состав, состояния персонажей, квитанции команд и игровые события. После [обновления токена](/doc/developers/character-api/reference/authorization/#обновление-токена) переоткройте поток для той же комнаты.
 
 [Броски костей во внешнем приложении](/doc/developers/character-api/external-rolls/) · [Справочник API v1](/doc/developers/character-api/reference/) · [Демо](/doc/developers/embedding/character-api-demo/)

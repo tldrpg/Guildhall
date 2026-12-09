@@ -1,0 +1,2938 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Long Story Short Character API",
+    "version": "1",
+    "description": "Публичный контракт внешнего приложения. Внутренние маршруты листа и сайта согласия не входят."
+  },
+  "servers": [
+    {
+      "url": "https://api.longstoryshort.app"
+    }
+  ],
+  "paths": {
+    "/oauth/authorize/validate": {
+      "get": {
+        "operationId": "validateAuthorization",
+        "summary": "Проверить параметры согласия без создания комнаты",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "redirect_uri",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Scope"
+            }
+          },
+          {
+            "name": "ext_room_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          },
+          {
+            "name": "room_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          },
+          {
+            "name": "room_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizeValidation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "operationId": "issueToken",
+        "summary": "Обменять код или обновить токен комнаты",
+        "parameters": [],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Невалидный код, refresh-токен или параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HttpError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidGrant"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Клиент не прошёл проверку.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidClient"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Секунды до следующей попытки.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/character-api/v1/rooms/{roomId}/characters": {
+      "get": {
+        "operationId": "getRoster",
+        "summary": "Получить состав комнаты",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "roomBearer": []
+          }
+        ],
+        "x-room-scopes": [
+          "room:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Roster"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен не передан или недействителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав или неверная комната.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Персонаж или запрошенная запись не найдены.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/character-api/v1/rooms/{roomId}/characters/{characterId}": {
+      "get": {
+        "operationId": "getCharacter",
+        "summary": "Получить снимок персонажа",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "characterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CharacterId"
+            }
+          }
+        ],
+        "security": [
+          {
+            "roomBearer": []
+          }
+        ],
+        "x-room-scopes": [
+          "room:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен не передан или недействителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав или неверная комната.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Персонаж или запрошенная запись не найдены.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/character-api/v1/rooms/{roomId}/characters/{characterId}/commands": {
+      "post": {
+        "operationId": "postCommand",
+        "summary": "Отправить команду персонажу",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "characterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CharacterId"
+            }
+          }
+        ],
+        "security": [
+          {
+            "roomBearer": []
+          }
+        ],
+        "x-room-scopes": [
+          "room:command"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен не передан или недействителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав или неверная комната.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Персонаж или запрошенная запись не найдены.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт идентификатора или состояния.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HttpError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Секунды до следующей попытки.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/character-api/v1/rooms/{roomId}/characters/{characterId}/commands/{requestId}": {
+      "get": {
+        "operationId": "getCommand",
+        "summary": "Получить квитанцию команды",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "characterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CharacterId"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "security": [
+          {
+            "roomBearer": []
+          }
+        ],
+        "x-room-scopes": [
+          "room:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен не передан или недействителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав или неверная комната.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Персонаж или запрошенная запись не найдены.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/character-api/v1/rooms/{roomId}/events": {
+      "get": {
+        "operationId": "streamEvents",
+        "summary": "Открыть поток событий комнаты",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "rollExecutor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,128}$",
+              "description": "Для регистрации исполнителя нужно также право room:command."
+            }
+          },
+          {
+            "name": "diceExecutor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+            },
+            "deprecated": true
+          }
+        ],
+        "security": [
+          {
+            "roomBearer": []
+          }
+        ],
+        "x-room-scopes": [
+          "room:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "Поток SSE. Имена событий и схемы JSON в data указаны в x-sse-events.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен не передан или недействителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав или неверная комната.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Персонаж или запрошенная запись не найдены.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          }
+        },
+        "x-sse-events": {
+          "roster": {
+            "$ref": "#/components/schemas/Roster"
+          },
+          "character": {
+            "$ref": "#/components/schemas/CharacterState"
+          },
+          "command": {
+            "$ref": "#/components/schemas/CommandReceipt"
+          },
+          "roll": {
+            "$ref": "#/components/schemas/RollEvent"
+          },
+          "spell.cast": {
+            "$ref": "#/components/schemas/SpellCastEvent"
+          },
+          "roll.request": {
+            "$ref": "#/components/schemas/RollRequestEvent"
+          },
+          "roll.executor": {
+            "$ref": "#/components/schemas/RollExecutorEvent"
+          },
+          "heartbeat": {
+            "$ref": "#/components/schemas/Heartbeat"
+          }
+        }
+      }
+    },
+    "/character-api/v1/rooms/{roomId}/dice-executor": {
+      "put": {
+        "operationId": "configureLegacyExecutor",
+        "summary": "Управлять исполнителем старого формата",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "roomBearer": []
+          }
+        ],
+        "x-room-scopes": [
+          "room:command"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureLegacyExecutorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigureLegacyExecutorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные параметры.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен не передан или недействителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав или неверная комната.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт идентификатора или состояния.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HttpError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/character-api/v1/schema/character-actions.json": {
+      "get": {
+        "operationId": "getCommandSchema",
+        "summary": "Скачать JSON Schema поля action",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Документ JSON Schema Draft 7, не результат игровой команды.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "http://json-schema.org/draft-07/schema#"
+                }
+              }
+            },
+            "x-canonical-schema": "https://longstoryshort.app/schema/v1/character-actions.json"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "roomBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "CharacterId": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$"
+      },
+      "RequestId": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+      },
+      "Scope": {
+        "type": "string",
+        "description": "Права room:read и/или room:command, разделённые пробелом. Для записи обычно запрашивают оба."
+      },
+      "RosterMember": {
+        "type": "object",
+        "required": [
+          "characterId",
+          "name"
+        ],
+        "properties": {
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "Цвет сообщений. Отсутствует, если не задан."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Roster": {
+        "type": "object",
+        "required": [
+          "characters"
+        ],
+        "properties": {
+          "characters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterMember"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "HealthValues": {
+        "type": "object",
+        "required": [
+          "current",
+          "max",
+          "temp"
+        ],
+        "properties": {
+          "current": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "temp": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SnapshotHealth": {
+        "type": "object",
+        "required": [
+          "current",
+          "max"
+        ],
+        "properties": {
+          "current": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "temp": {
+            "type": "number"
+          },
+          "isDying": {
+            "type": "boolean"
+          },
+          "deathFails": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deathSuccesses": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "Attribute": {
+        "type": "object",
+        "required": [
+          "score",
+          "modifier"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "modifier": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SavingThrow": {
+        "type": "object",
+        "required": [
+          "modifier"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "modifier": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Skill": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "modifier",
+          "isProf"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "modifier": {
+            "type": "number"
+          },
+          "isProf": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Passive": {
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Status": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "icon"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "condition",
+              "effect"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "buff",
+              "debuff"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SnapshotAttack": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "attackBonus",
+          "damage"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "attackBonus": {
+            "type": "string",
+            "description": "Отображаемый бонус, например +5."
+          },
+          "damage": {
+            "type": "string"
+          },
+          "damageType": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogAttack": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "attackBonus",
+          "damage",
+          "damageType"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "attackBonus": {
+            "type": "number"
+          },
+          "damage": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "damageType": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogSkill": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogSpell": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "level"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "catalogId": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attackBonus": {
+            "type": "number"
+          },
+          "saveDc": {
+            "type": "number"
+          },
+          "charge": {
+            "type": "object",
+            "required": [
+              "current",
+              "max"
+            ],
+            "properties": {
+              "current": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "Catalog": {
+        "type": "object",
+        "required": [
+          "attacks",
+          "skills",
+          "spells"
+        ],
+        "properties": {
+          "attacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogAttack"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogSkill"
+            }
+          },
+          "spells": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CatalogSpell"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null означает недоступный или ещё не загруженный список. Пустой массив означает, что заклинаний нет."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SpellSlot": {
+        "type": "object",
+        "required": [
+          "amount",
+          "filled"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "filled": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "SnapshotResource": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "current",
+          "max"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "current": {
+            "type": "number"
+          },
+          "max": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isShortRest": {
+            "type": "boolean"
+          },
+          "isLongRest": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Snapshot": {
+        "type": "object",
+        "required": [
+          "characterId",
+          "name",
+          "hp"
+        ],
+        "properties": {
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "name": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "Небольшое JPEG-изображение листа: строка с адресом или данными изображения."
+          },
+          "race": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          },
+          "experience": {
+            "type": "number"
+          },
+          "hp": {
+            "$ref": "#/components/schemas/SnapshotHealth"
+          },
+          "ac": {
+            "type": "number",
+            "description": "Рассчитанный КД. Поля может не быть, если КД не задан."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Attribute"
+            },
+            "description": "Ключи характеристик зависят от листа. В D&D это str, dex, con, int, wis, cha."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Skill"
+            }
+          },
+          "saves": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SavingThrow"
+            }
+          },
+          "passives": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Passive"
+            }
+          },
+          "inspiration": {
+            "type": "boolean"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Отображаемые названия действующих состояний. Коды и блокировки смотрите в statuses."
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Status"
+            }
+          },
+          "exhaustion": {
+            "type": "number"
+          },
+          "initiative": {
+            "type": "number"
+          },
+          "speed": {
+            "type": "number"
+          },
+          "jump": {
+            "type": "object",
+            "properties": {
+              "highRun": {
+                "type": "number"
+              },
+              "highStand": {
+                "type": "number"
+              },
+              "longRun": {
+                "type": "number"
+              },
+              "longStand": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "attacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotAttack"
+            }
+          },
+          "spellcasting": {
+            "type": "object",
+            "properties": {
+              "saveDC": {
+                "type": "number"
+              },
+              "attackBonus": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "spellSlots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpellSlot"
+            }
+          },
+          "spellPactSlots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpellSlot"
+            }
+          },
+          "preparedSpells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "level"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotResource"
+            }
+          },
+          "hitDice": {
+            "type": "object",
+            "properties": {
+              "die": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "current": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "multi": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "coins": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "catalog": {
+            "$ref": "#/components/schemas/Catalog"
+          }
+        },
+        "additionalProperties": true,
+        "description": "Поля, которые публикует текущий лист. Сервер хранит снимок без закрытой схемы и не дорисовывает поля, которых не было у опубликовавшего его листа. Неизвестные поля нужно игнорировать."
+      },
+      "CharacterState": {
+        "type": "object",
+        "required": [
+          "characterId",
+          "serverVersion",
+          "snapshotVersion",
+          "freshness",
+          "snapshot",
+          "actions",
+          "actionSchema"
+        ],
+        "properties": {
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "serverVersion": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "snapshotVersion": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freshness": {
+            "enum": [
+              "current",
+              "stale",
+              "missing"
+            ]
+          },
+          "snapshot": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Snapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actionSchema": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CommandAction": {
+        "$ref": "https://longstoryshort.app/schema/v1/character-actions.json"
+      },
+      "CommandRequest": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "action"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "action": {
+            "$ref": "#/components/schemas/CommandAction"
+          }
+        },
+        "additionalProperties": true
+      },
+      "RoomRoll": {
+        "$ref": "https://longstoryshort.app/schema/v1/character-actions.json#/definitions/roomRoll"
+      },
+      "LegacyRoll": {
+        "type": "object",
+        "required": [
+          "total",
+          "formula",
+          "intent"
+        ],
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "https://longstoryshort.app/schema/v1/character-actions.json#/definitions/intent"
+          },
+          "natural": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "critical": {
+            "enum": [
+              "success",
+              "failure"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Незавершённая команда из старой вкладки может вернуть прежний компактный формат без record."
+      },
+      "ResourceResult": {
+        "type": "object",
+        "required": [
+          "resourceId",
+          "current",
+          "max"
+        ],
+        "properties": {
+          "resourceId": {
+            "type": "string"
+          },
+          "current": {
+            "type": "number"
+          },
+          "max": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConditionResult": {
+        "type": "object",
+        "required": [
+          "condition",
+          "active"
+        ],
+        "properties": {
+          "condition": {
+            "$ref": "https://longstoryshort.app/schema/v1/character-actions.json#/definitions/conditionId"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExhaustionResult": {
+        "type": "object",
+        "required": [
+          "level"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          }
+        },
+        "additionalProperties": false
+      },
+      "WriteResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/HealthValues"
+          },
+          {
+            "$ref": "#/components/schemas/ResourceResult"
+          },
+          {
+            "$ref": "#/components/schemas/ConditionResult"
+          },
+          {
+            "$ref": "#/components/schemas/ExhaustionResult"
+          }
+        ]
+      },
+      "QueuedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "queued"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClaimedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "claimed"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SavedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase",
+          "revision",
+          "serverVersion"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "saved"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "serverVersion": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/WriteResult"
+          },
+          "chronicle": {
+            "enum": [
+              "pending",
+              "unknown"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnchangedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase",
+          "revision"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "unchanged"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "result": {
+            "$ref": "#/components/schemas/WriteResult"
+          },
+          "reason": {
+            "$ref": "https://longstoryshort.app/schema/v1/character-actions.json#/definitions/conditionId"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RolledReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase",
+          "roll"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "rolled"
+          },
+          "roll": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RoomRoll"
+              },
+              {
+                "$ref": "#/components/schemas/LegacyRoll"
+              }
+            ]
+          },
+          "rollId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreparedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "prepared"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClearedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "cleared"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecordedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "recorded"
+          },
+          "rollId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RejectedReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase",
+          "code"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "rejected"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UnknownReceipt": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "phase",
+          "code"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "phase": {
+            "const": "unknown"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CommandReceipt": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/QueuedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/ClaimedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/SavedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/UnchangedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/RolledReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/PreparedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/ClearedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/RecordedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/RejectedReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/UnknownReceipt"
+          }
+        ]
+      },
+      "RollEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "characterId",
+          "roll"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "roll": {
+            "$ref": "#/components/schemas/RoomRoll"
+          },
+          "originRequestId": {
+            "$ref": "#/components/schemas/RequestId"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SpellCard": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "edition": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,32}$"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,128}$"
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "book": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "page": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "rules": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "school": {
+            "enum": [
+              "evo",
+              "enc",
+              "abj",
+              "ill",
+              "con",
+              "div",
+              "trs",
+              "nec"
+            ]
+          },
+          "castingTime": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "action",
+                  "bonus",
+                  "reaction",
+                  "minute",
+                  "hour"
+                ]
+              },
+              "value": {
+                "$ref": "#/components/schemas/SpellCard_positive"
+              },
+              "condition": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          },
+          "range": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "unit",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "unit": {
+                    "$ref": "#/components/schemas/SpellCard_distanceUnit"
+                  },
+                  "value": {
+                    "$ref": "#/components/schemas/SpellCard_positive"
+                  },
+                  "long": {
+                    "$ref": "#/components/schemas/SpellCard_positive"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "unit"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "unit": {
+                    "enum": [
+                      "self",
+                      "touch",
+                      "sight",
+                      "spec",
+                      "any"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "area": {
+            "type": "object",
+            "required": [
+              "shape",
+              "size",
+              "unit"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "shape": {
+                "enum": [
+                  "line",
+                  "radius",
+                  "sphere",
+                  "cone",
+                  "cylinder",
+                  "cube",
+                  "wall",
+                  "square"
+                ]
+              },
+              "unit": {
+                "$ref": "#/components/schemas/SpellCard_distanceUnit"
+              },
+              "size": {
+                "$ref": "#/components/schemas/SpellCard_positive"
+              },
+              "width": {
+                "$ref": "#/components/schemas/SpellCard_positive"
+              },
+              "height": {
+                "$ref": "#/components/schemas/SpellCard_positive"
+              }
+            }
+          },
+          "target": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "creature",
+                  "space",
+                  "self",
+                  "object"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "duration": {
+            "type": "object",
+            "required": [
+              "unit"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "unit": {
+                "enum": [
+                  "inst",
+                  "round",
+                  "minute",
+                  "hour",
+                  "day",
+                  "disp",
+                  "dstr",
+                  "spec"
+                ]
+              },
+              "value": {
+                "$ref": "#/components/schemas/SpellCard_positive"
+              }
+            }
+          },
+          "save": {
+            "type": "object",
+            "required": [
+              "ability",
+              "dc"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ability": {
+                "enum": [
+                  "str",
+                  "dex",
+                  "con",
+                  "int",
+                  "wis",
+                  "cha"
+                ]
+              },
+              "dc": {
+                "$ref": "#/components/schemas/SpellCard_positive"
+              }
+            }
+          },
+          "attack": {
+            "type": "object",
+            "required": [
+              "type",
+              "bonus"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "melee",
+                  "ranged"
+                ]
+              },
+              "bonus": {
+                "type": "number"
+              },
+              "rollIndex": {
+                "$ref": "#/components/schemas/SpellCard_rollIndex"
+              }
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "formula"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "damage",
+                    "healing",
+                    "temporaryHp"
+                  ]
+                },
+                "formula": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "damageType": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "rollIndex": {
+                  "$ref": "#/components/schemas/SpellCard_rollIndex"
+                }
+              },
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "healing",
+                      "temporaryHp"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "damageType"
+                  ]
+                }
+              }
+            }
+          },
+          "concentration": {
+            "type": "boolean"
+          },
+          "ritual": {
+            "type": "boolean"
+          },
+          "components": {
+            "type": "object",
+            "required": [
+              "verbal",
+              "somatic",
+              "material"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "verbal": {
+                "type": "boolean"
+              },
+              "somatic": {
+                "type": "boolean"
+              },
+              "material": {
+                "type": "boolean"
+              }
+            }
+          },
+          "materials": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "cost": {
+                "$ref": "#/components/schemas/SpellCard_positive"
+              },
+              "consumed": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 6000
+          }
+        }
+      },
+      "SpellCard_positive": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "SpellCard_rollIndex": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "SpellCard_distanceUnit": {
+        "enum": [
+          "ft",
+          "mi"
+        ]
+      },
+      "SpellCast": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "level",
+          "castLevel",
+          "payment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "castLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "payment": {
+            "enum": [
+              "spells",
+              "spellsPact",
+              "charge",
+              "ritual",
+              "none"
+            ]
+          },
+          "card": {
+            "$ref": "#/components/schemas/SpellCard"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SpellCastEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "characterId",
+          "spell",
+          "rolls"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "spell": {
+            "$ref": "#/components/schemas/SpellCast"
+          },
+          "rolls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomRoll"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RollRequestEvent": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "characterId",
+          "formula",
+          "expiresAt"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "characterId": {
+            "$ref": "#/components/schemas/CharacterId"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "https://longstoryshort.app/schema/v1/character-actions.json#/definitions/intent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RollExecutorEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "enabled",
+              "code"
+            ],
+            "properties": {
+              "enabled": {
+                "const": false
+              },
+              "code": {
+                "const": "busy"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Heartbeat": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "ConfigureLegacyExecutorRequest": {
+        "type": "object",
+        "required": [
+          "executorId",
+          "enabled"
+        ],
+        "properties": {
+          "executorId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConfigureLegacyExecutorResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "enabled",
+              "expiresAt"
+            ],
+            "properties": {
+              "enabled": {
+                "const": true
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "const": false
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "AuthorizeQuery": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "redirect_uri",
+          "scope",
+          "ext_room_id",
+          "response_type",
+          "state",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "ext_room_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S"
+          },
+          "room_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "\\S"
+          },
+          "room_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "response_type": {
+            "const": "code"
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code_challenge": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{43}$"
+          },
+          "code_challenge_method": {
+            "const": "S256"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AuthorizeCallbackQuery": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "code",
+              "state"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "error",
+              "state"
+            ],
+            "properties": {
+              "error": {
+                "const": "access_denied"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "AuthorizeValidation": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "clientName",
+          "room",
+          "scopes"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "room": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "clientDomain",
+              "refreshIdleSeconds"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "clientDomain": {
+                "type": "string"
+              },
+              "refreshIdleSeconds": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "scope",
+                "label"
+              ],
+              "properties": {
+                "scope": {
+                  "enum": [
+                    "room:read",
+                    "room:command"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "AuthorizationCodeRequest": {
+        "type": "object",
+        "required": [
+          "grant_type",
+          "client_id",
+          "code",
+          "redirect_uri",
+          "code_verifier"
+        ],
+        "properties": {
+          "grant_type": {
+            "const": "authorization_code"
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "redirect_uri": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "code_verifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefreshTokenRequest": {
+        "type": "object",
+        "required": [
+          "grant_type",
+          "client_id",
+          "refresh_token",
+          "refresh_id"
+        ],
+        "properties": {
+          "grant_type": {
+            "const": "refresh_token"
+          },
+          "client_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "refresh_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}\\.[a-zA-Z0-9_-]{43}$"
+          },
+          "refresh_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TokenRequest": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AuthorizationCodeRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RefreshTokenRequest"
+          }
+        ]
+      },
+      "InitialTokenResponse": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token",
+          "room_id",
+          "scope"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "const": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 900
+          },
+          "refresh_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}\\.[a-zA-Z0-9_-]{43}$"
+          },
+          "room_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "room_code": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefreshedTokenResponse": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "refresh_token",
+          "room_id",
+          "scope"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "const": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 900
+          },
+          "refresh_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}\\.[a-zA-Z0-9_-]{43}$"
+          },
+          "room_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TokenResponse": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/InitialTokenResponse"
+          },
+          {
+            "$ref": "#/components/schemas/RefreshedTokenResponse"
+          }
+        ]
+      },
+      "HttpError": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "message"
+        ],
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CodedError": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "statusCode": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          }
+        },
+        "additionalProperties": false
+      },
+      "InvalidGrant": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "invalid_grant"
+          }
+        },
+        "additionalProperties": false
+      },
+      "InvalidClient": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "const": "invalid_client"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RateLimitError": {
+        "type": "object",
+        "required": [
+          "statusCode",
+          "code"
+        ],
+        "properties": {
+          "statusCode": {
+            "const": 429
+          },
+          "code": {
+            "const": "rate_limit_exceeded"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "x-authorization-page": {
+    "url": "https://longstoryshort.app/oauth/authorize/",
+    "query": {
+      "$ref": "#/components/schemas/AuthorizeQuery"
+    },
+    "callbackQuery": {
+      "$ref": "#/components/schemas/AuthorizeCallbackQuery"
+    }
+  }
+}

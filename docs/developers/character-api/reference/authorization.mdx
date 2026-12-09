@@ -1,0 +1,92 @@
+---
+title: 'Авторизация Character API'
+description: 'Параметры OAuth, ответ callback, обмен кода и обновление токенов.'
+---
+
+import CharacterApiSchemas from '../../../../src/components/CharacterApiSchemas.astro';
+
+## Авторизация OAuth
+
+Используйте OAuth Authorization Code с PKCE S256. Адрес согласия — `https://longstoryshort.app/oauth/authorize/`. Секрет клиента не нужен.
+
+| Параметр | Значение |
+| --- | --- |
+| `response_type` | `code`. |
+| `client_id` | Зарегистрированный OAuth-клиент. |
+| `redirect_uri` | Точный зарегистрированный callback. |
+| `scope` | `room:read` для чтения или `room:read room:command` для чтения и отправки команд. Права разделяются пробелом. |
+| `state` | Случайное значение, которое клиент должен сверить на callback. |
+| `code_challenge` | Base64url без padding от SHA-256 исходного `code_verifier`. |
+| `code_challenge_method` | `S256`. |
+| `ext_room_id` | Обязателен для прав `room:*`. Постоянный ID комнаты во внешнем приложении, строка от 1 до 128 символов. |
+| `room_name` | Необязательное название комнаты, от 1 до 128 символов. LSS показывает его мастеру и использует как начальное имя комнаты. По умолчанию используется `ext_room_id`. |
+| `room_id` | При повторном подключении передайте сохранённый ID комнаты в LSS. LSS сверит внешний ID, приложение и мастера с сохранённой привязкой. При несовпадении подтверждение вернёт `403`. |
+
+Домен приложения берётся из регистрации клиента, название комнаты — из `room_name`.
+
+При первом согласии LSS создаёт комнату. Повторные подтверждения с теми же мастером, `client_id` и `ext_room_id` открывают ту же комнату. Callback получает `code` и `state` либо `error=access_denied` и `state`. Код действует 60 секунд и используется один раз.
+
+При переходе с iframe SDK подключите комнату по OAuth и передайте игрокам новый код.
+
+### Обмен кода на токен
+
+`POST https://api.longstoryshort.app/oauth/token` принимает `application/json` и `application/x-www-form-urlencoded`. Передайте `client_id` в теле.
+
+```json
+{
+  "grant_type": "authorization_code",
+  "code": "<code из callback>",
+  "client_id": "<ваш client_id>",
+  "redirect_uri": "https://example.com/lss/callback/",
+  "code_verifier": "<исходный PKCE verifier>"
+}
+```
+
+Ответ `200 OK`.
+
+```json
+{
+  "access_token": "<Bearer-токен>",
+  "token_type": "Bearer",
+  "expires_in": 900,
+  "refresh_token": "<токен обновления>",
+  "room_id": "654000000000000000000001",
+  "room_code": "Ab3kP9",
+  "scope": "room:read room:command"
+}
+```
+
+`access_token` действует только для выданной комнаты и прав. `expires_in` — срок действия в секундах, максимум 900. Используйте `room_id` в URL API, а `room_code` передайте игрокам.
+
+Мастер отзывает доступ в настройках комнаты по адресу `https://longstoryshort.app/iframe/room/?code=<код>`. Комната и её участники при этом сохраняются.
+
+### Обновление токена
+
+Отправьте `POST /oauth/token` с `client_id` в теле. Код авторизации и PKCE verifier повторно не нужны.
+
+```json
+{
+  "grant_type": "refresh_token",
+  "client_id": "<ваш client_id>",
+  "refresh_token": "<текущий токен обновления>",
+  "refresh_id": "0a717728-383a-44f3-a806-e9b51e808dc3"
+}
+```
+
+Сгенерируйте и сохраните `refresh_id` (UUID v4) до запроса. Ответ приходит без `room_code`. Сохраните новый `access_token` и `refresh_token` вместе. Код комнаты и права не меняются.
+
+Обновляйте токены только при использовании API. Подключение истекает через 45 дней без успешного обновления. Повтор уже выполненного обмена срок не продлевает.
+
+Выполняйте один обмен за раз на набор токенов, включая другие вкладки и процессы. Если ответ потерялся, повторите запрос с прежними `refresh_token` и `refresh_id`. LSS вернёт ту же пару до следующего обновления. Старый токен с новым `refresh_id` может отозвать доступ.
+
+При `400 invalid_grant` перечитайте сохранённые токены. Если новой пары нет, мастер заново подключает комнату с тем же `room_id`. При `401 invalid_client` проверьте `client_id`. При `429` дождитесь `Retry-After` и повторите ту же попытку.
+
+## Схемы запросов и ответов
+
+Адрес согласия работает в браузере. Ответом служит переход на указанный callback с параметрами из `AuthorizeCallbackQuery`. Приложение не вызывает внутренний POST согласия от имени пользователя. Для проверки параметров без создания комнаты доступен `GET /oauth/authorize/validate`.
+
+<CharacterApiSchemas operations={['validateAuthorization', 'issueToken']} />
+
+<CharacterApiSchemas schemas={['Scope', 'AuthorizeQuery', 'AuthorizeCallbackQuery', 'AuthorizeValidation', 'TokenRequest', 'AuthorizationCodeRequest', 'RefreshTokenRequest', 'TokenResponse', 'InitialTokenResponse', 'RefreshedTokenResponse']} />
+
+[Схемы OAuth-ошибок](/doc/developers/character-api/reference/errors/#ошибки-http)
