@@ -1,0 +1,16 @@
+---
+title: 'Форматы данных Anima'
+description: 'Как читать структуру шаблона, переносить его полным экспортом и передавать изменения через MCP.'
+---
+
+Шаблон Anima задаёт страницы, поля и правила листа. Лист персонажа создаётся по конкретной версии шаблона и хранит данные игрока. Схема [персонажа Long Story Short](/doc/developers/characters/) относится к готовому листу D&D.
+
+| Задача | Документ | Схема | Пример | Как получить |
+| --- | --- | --- | --- | --- |
+| Найти страницы, поля и связи | [Компактное описание](/doc/developers/anima/outline/) | [JSON Schema](/schema/v1/anima-template-outline.json) | [«Полевой дневник»](/schema/v1/anima-template-outline-example.json) | «Структура шаблона» в Anima, HTTP или `anima_get_template` |
+| Перенести шаблон в отдельную копию | [Импорт и экспорт](/doc/developers/anima/template-export/) | [JSON Schema](/schema/v1/anima-template-export.json) | [«Полевой дневник»](/schema/v1/anima-template-export-example.json) | HTTP-экспорт шаблона |
+| Составить и проверить изменения | [Инструменты MCP и команды редактора](/doc/developers/anima/mcp/) | [JSON Schema](/schema/v1/anima-plan.json) | [План «Полевого дневника»](/schema/v1/anima-plan-example.json) | Собрать аргументы для `anima_plan` |
+
+`schemaVersion` в структуре и плане, как и `version: "1.0"` в экспорте, обозначают версию формата. `semver` относится к версии содержимого, например `0.1.0-beta.0`. Непрозрачная `revision` помогает определить, какой сохранённый снимок использовался при чтении или планировании. Она может меняться при автосохранении в пределах одной beta.
+
+JSON Schema проверяет форму документа. Сервис проверяет права, актуальность ревизии, связи полей и расчёты. [Почему изменение не применилось](/doc/developers/anima/errors/) · [Руководства для авторов](/doc/anima/)

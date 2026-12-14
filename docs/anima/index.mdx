@@ -17,8 +17,12 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
         [Начало работы](/doc/anima/getting-started/)
     </Card>
     <Card title="Свой шаблон" icon="pencil">
-        Холст с сеткой, виджеты, публикация в сообщество.
+        Холст с сеткой, виджеты и выпуск версии для игроков.
         [Создание шаблонов](/doc/anima/creating-templates/)
+    </Card>
+    <Card title="Собрать с помощником" icon="puzzle">
+        Превью для компьютера и телефона, сохранение черновика и ручная правка.
+        [Первый шаблон вместе с помощником](/doc/anima/first-template-with-assistant/)
     </Card>
     <Card title="Автоматизация" icon="setting">
         Переменные, алиасы и формулы, которые считают сами.
@@ -33,6 +37,11 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 ## Справочники
 
 <CardGrid>
+    <LinkCard
+        title="Форматы данных"
+        href="/doc/developers/anima/"
+        description="Структура шаблона, полная выгрузка и схема команд MCP."
+    />
     <LinkCard
         title="Каталог виджетов"
         href="/doc/anima/widgets/"

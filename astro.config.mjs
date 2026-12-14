@@ -182,6 +182,16 @@ export default defineConfig({
                             { slug: 'anima/getting-started' },
                             { slug: 'anima/sheets-management' },
                             { slug: 'anima/creating-templates' },
+                            { slug: 'anima/drafts-and-versions' },
+                            { slug: 'anima/mobile-layout' },
+                            { slug: 'anima/template-structure' },
+                            {
+                                label: 'Работа с помощником',
+                                items: [
+                                    { slug: 'anima/mcp' },
+                                    { slug: 'anima/first-template-with-assistant' },
+                                ],
+                            },
                             {
                                 label: 'Виджеты',
                                 items: [
@@ -251,6 +261,16 @@ export default defineConfig({
                             { slug: 'developers/embedding/tools', label: 'Встраивание инструментов' },
                             { slug: 'developers/datasets', label: 'Датасеты' },
                             { slug: 'developers/characters', label: 'Формат персонажа' },
+                            {
+                                label: 'Anima',
+                                items: [
+                                    { slug: 'developers/anima' },
+                                    { slug: 'developers/anima/outline' },
+                                    { slug: 'developers/anima/mcp' },
+                                    { slug: 'developers/anima/errors' },
+                                    { slug: 'developers/anima/template-export' },
+                                ],
+                            },
                             { slug: 'developers/changelog', label: 'Changelog' },
                             { slug: 'developers/contribute', label: 'Как помочь проекту' },
                         ],
