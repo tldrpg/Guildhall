@@ -1,70 +1,33 @@
 ---
-title: 'Anima — конструктор листов персонажей'
-description: 'Документация Anima — конструктора листов персонажей для настольных ролевых игр.'
+title: 'Anima'
+description: 'Как создать персонажа, собрать свой шаблон и настроить броски костей в Anima.'
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-[Anima](https://anima.longstoryshort.app/) — конструктор листов персонажей для настольных ролевых игр.
-В отличие от готового листа Long Story Short для D&D 5e, здесь лист собирается под любую систему:
-из виджетов, со своими формулами и бросками.
+В [Anima](https://anima.longstoryshort.app/) можно вести лист персонажа для своей настольной ролевой игры. Выберите готовый шаблон или соберите свой.
 
 ## С чего начать
 
 <CardGrid>
-    <Card title="Первый персонаж" icon="rocket">
-        Авторизация, выбор шаблона и создание листа — за пять минут.
-        [Начало работы](/doc/anima/getting-started/)
-    </Card>
-    <Card title="Свой шаблон" icon="pencil">
-        Холст с сеткой, виджеты и выпуск версии для игроков.
-        [Создание шаблонов](/doc/anima/creating-templates/)
-    </Card>
-    <Card title="Собрать с помощником" icon="puzzle">
-        Превью для компьютера и телефона, сохранение черновика и ручная правка.
-        [Первый шаблон вместе с помощником](/doc/anima/first-template-with-assistant/)
-    </Card>
-    <Card title="Автоматизация" icon="setting">
-        Переменные, алиасы и формулы, которые считают сами.
-        [Формулы и переменные](/doc/anima/formulas-and-variables/)
-    </Card>
-    <Card title="Броски" icon="star">
-        Дайсница, кнопки на листе и композиция из нескольких виджетов.
-        [Броски костей](/doc/anima/rolling-dice/)
-    </Card>
+    <LinkCard title="Первый персонаж" href="/doc/anima/getting-started/" description="Выберите игровую систему и заполните лист по готовому шаблону." />
+    <LinkCard title="Свой шаблон" href="/doc/anima/creating-templates/" description="Добавьте поля, проверьте их на телефоне и откройте доступ группе." />
+    <LinkCard title="Подключение ИИ" href="/doc/anima/mcp/" description="Подключите Codex или Claude Code и выберите, что разрешить помощнику." />
+    <LinkCard title="Первый шаблон с ИИ" href="/doc/anima/first-template-with-assistant/" description="Соберите «Полевой дневник» и проверьте расчёты вместе с помощником." />
 </CardGrid>
 
-## Справочники
+## Во время игры
 
-<CardGrid>
-    <LinkCard
-        title="Форматы данных"
-        href="/doc/developers/anima/"
-        description="Структура шаблона, полная выгрузка и схема команд MCP."
-    />
-    <LinkCard
-        title="Каталог виджетов"
-        href="/doc/anima/widgets/"
-        description="Какой виджет когда брать, их поля и настройки."
-    />
-    <LinkCard
-        title="Нотация формул"
-        href="/doc/anima/notation/"
-        description="Полный синтаксис бросков: от 2d6 до групповых бросков."
-    />
-    <LinkCard
-        title="Рецепты"
-        href="/doc/anima/recipes/"
-        description="Сквозные примеры: от пустого холста до работающей кнопки."
-    />
-    <LinkCard
-        title="Вопросы и ответы"
-        href="/doc/anima/faq/"
-        description="Словарь терминов и что делать, если что-то не работает."
-    />
-</CardGrid>
+[Заполнение и печать листа](/doc/anima/sheets-management/) · [Броски костей](/doc/anima/rolling-dice/) · [Вопросы и ответы](/doc/anima/faq/)
 
-:::note
-Формулы Anima и [формулы листа для D&D](/doc/text-editor/dice-roller/) — это разные движки
-с разным синтаксисом. Примеры из одного раздела не обязательно сработают в другом напрямую.
-:::
+## Для авторов шаблонов
+
+- [Каталог виджетов](/doc/anima/widgets/) поможет выбрать поле, счётчик или кнопку.
+- [Рецепты](/doc/anima/recipes/) показывают, как связать характеристики с навыками и задать максимум здоровья.
+- [Нотация формул](/doc/anima/notation/) объясняет, как записывать броски и вычисления.
+- [Мобильная версия](/doc/anima/mobile-layout/) поможет расположить поля на маленьком экране.
+- [Примеры запросов к ИИ](/doc/anima/prompts/) пригодятся, чтобы перенести бумажный бланк или проверить формулы.
+
+## Для разработчиков и ИИ-агентов
+
+[Быстрый старт MCP](/doc/developers/anima/quickstart/) · [Справочник MCP](/doc/developers/anima/mcp/) · [Схемы и примеры](/doc/developers/anima/)

@@ -1,0 +1,49 @@
+---
+title: 'Формулы и связи'
+description: 'Как изменить формулу в сохранённом шаблоне, привязать поле и проверить диапазон броска.'
+---
+
+Добавим Атлетику в [образец «Полевого дневника»](/schema/v1/anima-template-export-example.json). В нём уже есть Сила и её модификатор. Для шаблона из [примера создания](/doc/developers/anima/create/) Атлетика уже существует, повторно добавлять её не нужно.
+
+## Найдите источники
+
+Вызовите `anima_get_template` с `include: ["outline"]`. Найдите страницу и поля по подписи, затем запросите `include: ["fields"]` с их `widgetIds`. Проверьте исходные значения, доступность полей и связи. У образца страница имеет ID `1`, Сила — `101`, модификатор — `102`.
+
+Подставьте в `anima_plan` собственные ID и `revision` последнего черновика. Существующий виджет указывайте через `widgetId`, новый — через `key`.
+
+```json
+{
+  "schemaVersion": 1,
+  "base": { "templateId": "example-field-journal", "revision": "example-revision-1" },
+  "ops": [
+    {
+      "op": "add_widget", "type": "mod", "key": "athletics",
+      "placement": { "pageId": "1" },
+      "fields": { "label": "Атлетика" }
+    },
+    {
+      "op": "set_formula",
+      "target": { "key": "athletics", "field": "modifier" },
+      "expression": "[power]+2",
+      "sources": { "power": { "widgetId": "102", "field": "modifier" } }
+    },
+    { "op": "set_roll", "key": "athletics", "expression": "1d20+[local-modifier]" }
+  ],
+  "checks": [
+    { "field": "athletics.modifier", "equals": "4" },
+    { "given": { "101.input": "18" }, "field": "athletics.modifier", "equals": "6" }
+  ]
+}
+```
+
+## Сравните результат
+
+Проверьте `values[keys.athletics].modifier` и `rolls[keys.athletics]`. При Силе 14 бонус равен 4, а результат броска лежит между 5 и 24. На превью проверьте положение нового виджета на компьютере и телефоне.
+
+## Где нужны скобки
+
+- В редакторе формула значения `[[str_mod]+2]` вычисляется целиком благодаря внешним квадратным скобкам.
+- `set_formula` добавляет внешние скобки сам. В `expression` передавайте `[power]+2`. Имя `power` связывается с полем через `sources`.
+- В `set_roll` передавайте выражение для броска, например `1d20+[local-modifier]`. Ссылка на собственное поле не требует `sources`.
+
+Для ручной настройки связей есть `set_binding`. Перед изменением `connections` прочитайте текущие связи и сохраните нужные источники. При ошибке [проверьте причину](/doc/developers/anima/errors/#формулы-и-проверки), включая пустые значения и циклы.

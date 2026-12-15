@@ -1,16 +1,25 @@
 ---
-title: 'Форматы данных Anima'
-description: 'Как читать структуру шаблона, переносить его полным экспортом и передавать изменения через MCP.'
+title: 'Anima для разработчиков'
+description: 'Инструкции для ИИ-агентов, схемы и примеры работы с шаблонами Anima.'
 ---
 
-Шаблон Anima задаёт страницы, поля и правила листа. Лист персонажа создаётся по конкретной версии шаблона и хранит данные игрока. Схема [персонажа Long Story Short](/doc/developers/characters/) относится к готовому листу D&D.
+[Быстрый старт MCP](/doc/developers/anima/quickstart/) проведёт от поиска шаблона до сохранения проверенной правки. Агенту доступны шаблоны владельца. Данные персонажей хранятся в отдельных листах.
 
-| Задача | Документ | Схема | Пример | Как получить |
-| --- | --- | --- | --- | --- |
-| Найти страницы, поля и связи | [Компактное описание](/doc/developers/anima/outline/) | [JSON Schema](/schema/v1/anima-template-outline.json) | [«Полевой дневник»](/schema/v1/anima-template-outline-example.json) | «Структура шаблона» в Anima, HTTP или `anima_get_template` |
-| Перенести шаблон в отдельную копию | [Импорт и экспорт](/doc/developers/anima/template-export/) | [JSON Schema](/schema/v1/anima-template-export.json) | [«Полевой дневник»](/schema/v1/anima-template-export-example.json) | HTTP-экспорт шаблона |
-| Составить и проверить изменения | [Инструменты MCP и команды редактора](/doc/developers/anima/mcp/) | [JSON Schema](/schema/v1/anima-plan.json) | [План «Полевого дневника»](/schema/v1/anima-plan-example.json) | Собрать аргументы для `anima_plan` |
+## Задачи для агента
 
-`schemaVersion` в структуре и плане, как и `version: "1.0"` в экспорте, обозначают версию формата. `semver` относится к версии содержимого, например `0.1.0-beta.0`. Непрозрачная `revision` помогает определить, какой сохранённый снимок использовался при чтении или планировании. Она может меняться при автосохранении в пределах одной beta.
+- [Создать шаблон](/doc/developers/anima/create/) с характеристиками на A4 и телефоне.
+- [Привязать навык к характеристике](/doc/developers/anima/formulas/) и проверить бонус.
+- [Настроить стили](/doc/developers/anima/styles/) и [переставить мобильные строки](/doc/developers/anima/mobile/).
+- [Перенести бумажный бланк](/doc/developers/anima/dcc/) и [проверить заполненный вариант](/doc/developers/anima/checks/).
 
-JSON Schema проверяет форму документа. Сервис проверяет права, актуальность ревизии, связи полей и расчёты. [Почему изменение не применилось](/doc/developers/anima/errors/) · [Руководства для авторов](/doc/anima/)
+[Справочник MCP](/doc/developers/anima/mcp/) · [Ошибки MCP](/doc/developers/anima/errors/)
+
+## Форматы данных
+
+- **[Структура шаблона](/doc/developers/anima/outline/)** помогает найти поля и связи. [Схема структуры](/schema/v1/anima-template-outline.json) · [Пример структуры](/schema/v1/anima-template-outline-example.json)
+- **[Импорт и экспорт](/doc/developers/anima/template-export/)** переносят шаблон в отдельную копию. [Схема экспорта](/schema/v1/anima-template-export.json) · [Пример экспорта](/schema/v1/anima-template-export-example.json)
+- **[План изменений](/doc/developers/anima/mcp/#план-изменений)** описывает аргументы `anima_plan`. [Схема плана](/schema/v1/anima-plan.json) · [Пример плана](/schema/v1/anima-plan-example.json)
+
+`schemaVersion` в плане и структуре и `version: "1.0"` в экспорте обозначают формат данных. `semver` показывает номер версии шаблона. `revision` меняется при сохранении даже в пределах одной версии.
+
+JSON Schema проверяет форму документа. Сервис проверяет права, актуальность данных, связи и расчёты. Для готового листа D&D используется отдельный [формат персонажа LSS](/doc/developers/characters/).

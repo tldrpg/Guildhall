@@ -1,0 +1,91 @@
+---
+title: 'Бумажный бланк DCC'
+description: 'Перенос фрагмента Dungeon Crawl Classics на A4 с отдельным расположением кнопок на телефоне.'
+---
+
+Воспроизведём блок проверок с бумажного бланка Dungeon Crawl Classics. Оставим Ловкость и её модификатор рядом, а на месте рамки разместим кнопки d16 и d20. Клиент разбирает PDF самостоятельно. В `anima_plan` передаются только данные шаблона.
+
+![Ловкость 8, модификатор −1 и две кнопки бросков](../../anima/assets/mcp/dcc-desktop.png)
+
+## Разметка и действия
+
+У альбомного A4 в этом примере 16 колонок. Блок занимает первые 10. Координаты `x` и `y` начинаются с нуля. Размеры `w` и `h` измеряются в ячейках. Для телефона задайте три строки через `sourcePage: "sheet"`.
+
+```json
+{
+  "schemaVersion": 1,
+  "base": { "new": { "name": "Проверки DCC", "system": "dcc" } },
+  "ops": [
+    { "op": "set_grid", "orientation": "landscape", "columns": 16 },
+    { "op": "add_page", "key": "sheet", "name": "Герой" },
+    {
+      "op": "add_widget", "type": "label", "key": "heading",
+      "placement": { "page": "sheet", "x": 0, "y": 0, "w": 10, "h": 2 },
+      "fields": { "label": "ПРОВЕРКИ" },
+      "styles": {
+        "containerBackground": "#28221f",
+        "labelTypography": { "size": 12, "weight": "700", "color": "#fff6e6", "letterSpacing": 1 }
+      }
+    },
+    {
+      "op": "add_widget", "type": "input", "key": "agi",
+      "placement": { "page": "sheet", "x": 0, "y": 2, "w": 4, "h": 3 },
+      "fields": { "label": "Ловкость", "input": "8" },
+      "styles": {
+        "inputTypography": { "size": 16, "align": "center", "lineHeight": 120 },
+        "inputBackground": "#fffaf1",
+        "inputBorder": { "borderWidth": 1, "borderStyle": "solid", "borderColor": "#8b7960" }
+      },
+      "stylesMobile": { "inputTypography": { "size": 18 } }
+    },
+    {
+      "op": "add_widget", "type": "mod", "key": "bonus",
+      "placement": { "page": "sheet", "x": 4, "y": 2, "w": 2, "h": 3 },
+      "fields": { "label": "Модификатор" },
+      "styles": { "modifierWithPlus": true }
+    },
+    {
+      "op": "set_formula", "target": { "key": "bonus", "field": "modifier" },
+      "expression": "if(([a]+0)==0,0,if([a]<=3,-3,if([a]<=5,-2,if([a]<=8,-1,if([a]<=12,0,if([a]<=15,1,if([a]<=17,2,3)))))))",
+      "sources": { "a": { "key": "agi", "field": "input" } }
+    },
+    {
+      "op": "add_widget", "type": "label", "key": "d16",
+      "placement": { "page": "sheet", "x": 6, "y": 2, "w": 2, "h": 3 },
+      "fields": { "label": "d16" },
+      "styles": {
+        "containerBackground": "#f4ebda",
+        "containerPadding": { "top": 6, "bottom": 6 },
+        "labelTypography": { "size": 15, "weight": "700", "color": "#753825" }
+      }
+    },
+    {
+      "op": "add_widget", "type": "label", "key": "d20",
+      "placement": { "page": "sheet", "x": 8, "y": 2, "w": 2, "h": 3 },
+      "fields": { "label": "d20" }
+    },
+    { "op": "copy_style", "source": { "key": "d16" }, "key": "d20" },
+    { "op": "set_roll", "key": "d16", "expression": "1d16" },
+    { "op": "set_roll", "key": "d20", "expression": "1d20" },
+    {
+      "op": "set_mobile_rows", "sourcePage": "sheet", "mode": "manual",
+      "rows": [
+        { "widgets": [{ "key": "heading" }] },
+        { "widgets": [{ "key": "agi", "width": 2 }, { "key": "bonus", "width": 1 }] },
+        { "widgets": [{ "key": "d16" }, { "key": "d20" }] }
+      ]
+    }
+  ],
+  "checks": [
+    { "field": "bonus.modifier", "equals": -1 },
+    { "given": { "agi.input": "14" }, "field": "bonus.modifier", "equals": 1 },
+    { "given": { "agi.input": "16" }, "field": "bonus.modifier", "equals": 2 }
+  ]
+}
+```
+
+## Проверка результата
+
+У `values[keys.bonus].modifier` ожидается `"-1"`. Для Ловкости 14 и 16 проверки должны дать 1 и 2. В `rolls` найдите ID из `keys.d16` и `keys.d20`. Диапазоны бросков — 1–16 и 1–20 без прибавки модификатора. На телефоне обе кнопки должны оказаться в третьей строке.
+
+[Как устроены стили](/doc/developers/anima/styles/) · [Как проверить заполненную копию](/doc/developers/anima/checks/)

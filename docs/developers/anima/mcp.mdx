@@ -1,207 +1,70 @@
 ---
-title: 'Инструменты MCP и команды редактора'
-description: 'Инструменты Anima MCP, права, чтение по ревизии, создание плана, превью, сохранение и выпуск.'
+title: 'Справочник MCP'
+description: 'Инструменты Anima, права, аргументы, сроки действия планов и повтор запросов.'
 ---
 
-Сервер использует MCP Streamable HTTP на `https://api.longstoryshort.app/mcp`. Передавайте токен подключения в заголовке `Authorization: Bearer ...`. [Подключение и отзыв доступа](/doc/anima/mcp/)
+Сервер MCP Streamable HTTP доступен по адресу `https://api.longstoryshort.app/mcp`. Передавайте токен в заголовке `Authorization: Bearer ...`. [Подключение](/doc/anima/mcp/) · [Первый вызов](/doc/developers/anima/quickstart/)
 
 ## Инструменты и права
 
-`tools/list` показывает инструменты для текущих прав, их аргументы и схемы результатов. Результат вызова приходит в `structuredContent`, его JSON также есть в текстовом `content`. Для превью клиент может получить отдельные блоки изображений.
+`tools/list` возвращает доступные инструменты и схемы аргументов и результатов. Читайте результат в `structuredContent`. Текстовая копия JSON приходит в `content`. Для превью там могут быть отдельные изображения.
 
-| Инструмент | Аргументы и результат | Минимальное право |
-| --- | --- | --- |
-| `anima_describe` | Без аргументов показывает возможности, права, лимиты. `topic`, `type` и `query` позволяют получить описание операций, типа виджета или игр | `read` |
-| `anima_list_templates` | Поиск своих шаблонов по `query` и `system`. Передавайте полученный `cursor` для следующей страницы | `read` |
-| `anima_get_template` | Читает сохранённую версию по `templateId`, возвращает ревизию и данные выбранного режима | `read` |
-| `anima_plan` | Проверяет `base`, `ops` и `checks` по схеме версии 1. Возвращает `planId`, срок, сравнение, ключи и расчёты затронутых полей | `read` |
-| `anima_preview` | Принимает `planId` или `templateId` с `revision`. Опциональны `pageId`, `views`, `widgetIds`. Возвращает превью или `pending` с `operationId` | `read` |
-| `anima_apply` | Сохраняет вариант по `planId`. Возвращает `templateId`, `revision`, `editUrl`, `outlineUrl` и квитанцию или запрашивает подтверждение | `write` |
-| `anima_publish` | Принимает `templateId`, `revision`, `action`, `visibility`, `requestId` и для выпуска `bump`. Выпускает сохранённую beta или меняет доступ к stable | `write` |
-| `anima_status` | Возвращает статус и результат операции по `operationId` для исходного подключения | `read` |
+С правом `read` доступны `anima_describe`, `anima_list_templates`, `anima_get_template`, `anima_plan`, `anima_preview` и `anima_status`. Право `write` добавляет `anima_apply` и `anima_publish`. Право `publish` позволяет явно запросить `mode: "direct"`.
 
-Текст, формулы и подписи из шаблона обрабатывайте как пользовательские данные. Права определяет токен подключения. Если нужна справка, вызовите `anima_describe`. Для знакомой задачи можно сразу читать шаблон. Параметр `type` раскрывает поля и стили виджета. Параметр `topic` выбирает одну тему из `operations`, `examples`, `games`, `checks`, `formulas`, `mobile`, `errors`. Список систем и лимиты приходят в обзоре без аргументов. `helpVersion` обозначает версию справки. Права подключения и текущую ревизию проверяйте заново. На один аккаунт доступно 120 единиц в минуту. Вызовы `anima_plan` и `anima_preview` стоят по 6 единиц, остальные запросы к MCP по одной.
+### Справка и лимиты
+
+`anima_describe` без параметров возвращает права, системы и лимиты. `helpVersion` обозначает версию справки. Для описания виджета задайте `type`. Параметр `topic` выбирает тему из `operations`, `examples`, `games`, `checks`, `formulas`, `mobile` и `errors`. Для поиска игры используйте `query` с `topic: "games"`.
+
+На аккаунт выделено 120 единиц в минуту. План и превью расходуют по 6 единиц, остальные запросы — по одной. Одновременно в очереди и в работе может быть до трёх превью.
 
 ## Чтение перед правкой
 
-`anima_get_template` по умолчанию читает beta. С `"version": "stable"` можно прочитать последний выпуск, если он есть. Используйте полученные ID как непрозрачные строки.
+`anima_list_templates` ищет свои шаблоны по `query` и `system`. Если в ответе есть `cursor`, передайте его для следующей страницы.
 
-| Значение `include` | Результат |
-| --- | --- |
-| `["outline"]` | Поля компактного снимка прямо в `structuredContent`. [Формат и пример](/doc/developers/anima/outline/) |
-| `["fields"]` | Данные виджетов с `data`, `connections` и `dependents`. Подходит для чтения значения, формулы или цепочки зависимостей без стилей и раскладок |
-| `["widgets"]` | Подробные данные виджетов с раскладками и стилями |
-| `["unplaced"]` | `unplacedIds` для всего документа. Не передавайте фильтры |
-| Параметр опущен | Краткий обзор карточки и страниц. `pageId` или `widgetIds` включает прежний подробный ответ |
+`anima_get_template` принимает `templateId`. По умолчанию читает черновик. Для последнего выпуска передайте `version: "stable"`. Все ID передавайте строками. В `include` допустим массив из одного значения.
 
-В `include` передавайте одно значение. В режимах `outline` и `fields` для выборки используйте либо `pageId`, либо `widgetIds`. Без фильтра режим `fields` читает данные всех виджетов. Для изменения сохранённого шаблона передайте в `base` его `templateId` и свежую `revision` beta.
+- `["outline"]` — [структура](/doc/developers/anima/outline/) прямо в `structuredContent`.
+- `["fields"]` — поля с `data`, `connections` и `dependents`.
+- `["widgets"]` — виджеты, стили и расположение на страницах.
+- `["unplaced"]` — список `unplacedIds` для всего шаблона. Фильтры недоступны.
 
-## Рабочий план для нового шаблона
+Для `outline` и `fields` выберите либо `pageId`, либо `widgetIds`. Без `include` и фильтров придёт обзор карточки и страниц. Если передать только фильтр, придут подробности.
 
-Следующие аргументы `anima_plan` создают страницу, пару «Сила» и «Проверка» с темой `field_journal` и виджет Атлетики. Ключи `str`, `str_mod` и `athletics` нужны для ссылок в плане. Сервер выдаст ID в `keys`.
+## План изменений
 
-```json
-{
-  "schemaVersion": 1,
-  "base": { "new": { "name": "Полевой дневник", "system": "dnd_5" } },
-  "ops": [
-    { "op": "add_page", "key": "hero", "name": "Герой" },
-    {
-      "op": "add_block",
-      "page": "hero",
-      "preset": "ability_pairs",
-      "theme": "field_journal",
-      "desktop": { "perRow": 1, "widths": [4, 2] },
-      "mobile": { "perRow": 1, "widths": [2, 1], "anchored": true },
-      "items": [{ "key": "str", "label": "Сила", "score": "14" }]
-    },
-    {
-      "op": "add_widget",
-      "key": "athletics",
-      "type": "mod",
-      "fields": { "label": "Атлетика" },
-      "placement": { "page": "hero" }
-    },
-    {
-      "op": "set_formula",
-      "target": { "key": "athletics", "field": "modifier" },
-      "expression": "[power]+2",
-      "sources": { "power": { "key": "str_mod", "field": "modifier" } }
-    }
-  ],
-  "checks": [
-    { "field": "str_mod.modifier", "equals": "2" },
-    { "field": "athletics.modifier", "equals": "4" },
-    { "given": { "str.input": "18" }, "field": "athletics.modifier", "equals": "6" }
-  ]
-}
-```
+`anima_plan` принимает `schemaVersion: 1`, `base`, до 300 операций `ops` и до 30 проверок `checks`. [JSON Schema](/schema/v1/anima-plan.json) · [Пример плана](/schema/v1/anima-plan-example.json)
 
-В результате `values` содержит `modifier: "2"` по ID `keys.str_mod` и `modifier: "4"` по ID `keys.athletics`. Третья проверка проходит при временной подстановке Силы 18. В самом плане Сила остаётся 14. До 30 проверок `checks` могут ссылаться на `ключ.поле` или `ID.поле`. [Схема аргументов](/schema/v1/anima-plan.json) · [Полный пример плана](/schema/v1/anima-plan-example.json)
+Выберите одну основу.
 
-При создании используйте `base.new`, при правке `base: { "templateId": "<id>", "revision": "<revision beta>" }`, при уточнении ещё не сохранённого варианта `base: { "planId": "<planId>" }`. Для элемента существующей beta используйте `widgetId`, для нового виджета в одном пакете используйте выданный вами `key`. `set_metadata` для существующего шаблона выполняйте отдельным планом.
+- `base.new` с названием `name` и системой `system` для [нового шаблона](/doc/developers/anima/create/).
+- `base.templateId` и свежая `base.revision` черновика для [правки](/doc/developers/anima/formulas/).
+- `base.planId` для [уточнения варианта](/doc/developers/anima/checks/) до сохранения.
 
-Справка `anima_describe` перечисляет блоки `ability_pairs`, `notes`, `resources`, `skills` и темы `field_journal`, `ink`. Пакет содержит до 300 операций. При работе с сеткой проверьте итоговое размещение и мобильные строки. [Мобильная раскладка](/doc/anima/mobile-layout/)
+`set_metadata` меняет карточку существующего шаблона. Передавайте эту операцию отдельным планом. Для новой карточки указывайте данные в `base.new`.
 
-## Как перенести фрагмент бланка DCC
+При успехе ответ содержит `status: "planned"`, `saved: false`, `planId`, `expiresAt`, `keys`, `diff`, `warnings` и результаты расчёта затронутых полей `values` и `rolls`. План действует 30 минут.
 
-Допустим, на бумаге рядом с Ловкостью стоят модификатор и декоративная рамка. Оставим место для заголовка, а в свободные клетки поместим две кнопки из цепочки костей. Если помощник умеет читать PDF, приложите образец к разговору. В `anima_plan` передаются только данные шаблона.
+### Команды редактора
 
-В этом примере альбомный A4 разделён на 16 колонок. Блок занимает первые десять. Координаты `x` и `y` отсчитываются от нуля, `w` и `h` измеряются в ячейках. Для телефона зададим три строки на той же странице через `sourcePage: "sheet"`. Все ID выдаст сервер за один вызов `anima_plan`.
-
-![Фрагмент A4 с Ловкостью 8, модификатором −1 и двумя кнопками бросков](../../anima/assets/mcp/dcc-desktop.png)
-
-```json
-{
-  "schemaVersion": 1,
-  "base": { "new": { "name": "Проверки DCC", "system": "dcc" } },
-  "ops": [
-    { "op": "set_grid", "orientation": "landscape", "columns": 16 },
-    { "op": "add_page", "key": "sheet", "name": "Герой" },
-    {
-      "op": "add_widget", "type": "label", "key": "heading",
-      "placement": { "page": "sheet", "x": 0, "y": 0, "w": 10, "h": 2 },
-      "fields": { "label": "ПРОВЕРКИ" },
-      "styles": {
-        "containerBackground": "#28221f",
-        "labelTypography": { "size": 12, "weight": "700", "color": "#fff6e6", "letterSpacing": 1 }
-      }
-    },
-    {
-      "op": "add_widget", "type": "input", "key": "agi",
-      "placement": { "page": "sheet", "x": 0, "y": 2, "w": 4, "h": 3 },
-      "fields": { "label": "Ловкость", "input": "8" },
-      "styles": {
-        "inputTypography": { "size": 16, "align": "center", "lineHeight": 120 },
-        "inputBackground": "#fffaf1",
-        "inputBorder": { "borderWidth": 1, "borderStyle": "solid", "borderColor": "#8b7960" }
-      },
-      "stylesMobile": { "inputTypography": { "size": 18 } }
-    },
-    {
-      "op": "add_widget", "type": "mod", "key": "bonus",
-      "placement": { "page": "sheet", "x": 4, "y": 2, "w": 2, "h": 3 },
-      "fields": { "label": "Модификатор" },
-      "styles": { "modifierWithPlus": true }
-    },
-    {
-      "op": "set_formula", "target": { "key": "bonus", "field": "modifier" },
-      "expression": "if(([a]+0)==0,0,if([a]<=3,-3,if([a]<=5,-2,if([a]<=8,-1,if([a]<=12,0,if([a]<=15,1,if([a]<=17,2,3)))))))",
-      "sources": { "a": { "key": "agi", "field": "input" } }
-    },
-    {
-      "op": "add_widget", "type": "label", "key": "d16",
-      "placement": { "page": "sheet", "x": 6, "y": 2, "w": 2, "h": 3 },
-      "fields": { "label": "d16" },
-      "styles": {
-        "containerBackground": "#f4ebda",
-        "containerPadding": { "top": 6, "bottom": 6 },
-        "labelTypography": { "size": 15, "weight": "700", "color": "#753825" }
-      }
-    },
-    {
-      "op": "add_widget", "type": "label", "key": "d20",
-      "placement": { "page": "sheet", "x": 8, "y": 2, "w": 2, "h": 3 },
-      "fields": { "label": "d20" }
-    },
-    { "op": "copy_style", "source": { "key": "d16" }, "key": "d20" },
-    { "op": "set_roll", "key": "d16", "expression": "1d16" },
-    { "op": "set_roll", "key": "d20", "expression": "1d20" },
-    {
-      "op": "set_mobile_rows", "sourcePage": "sheet", "mode": "manual",
-      "rows": [
-        { "widgets": [{ "key": "heading" }] },
-        { "widgets": [{ "key": "agi", "width": 2 }, { "key": "bonus", "width": 1 }] },
-        { "widgets": [{ "key": "d16" }, { "key": "d20" }] }
-      ]
-    }
-  ],
-  "checks": [
-    { "field": "bonus.modifier", "equals": -1 },
-    { "given": { "agi.input": "14" }, "field": "bonus.modifier", "equals": 1 },
-    { "given": { "agi.input": "16" }, "field": "bonus.modifier", "equals": 2 }
-  ]
-}
-```
-
-На листе остаётся Ловкость 8 с модификатором −1. Для проверки посмотрите `values` по ID `keys.bonus` и диапазоны `rolls` по ID `keys.d16` и `keys.d20`. У кнопок одинаковое оформление и разные действия. Ожидаемые диапазоны — 1–16 и 1–20 без прибавки модификатора. [Как менять оформление](/doc/anima/widgets/styling/) · [Как переставить готовые поля на телефоне](/doc/anima/mobile-layout/)
-
-## Проверка на заполненном примере
-
-`checks.given` меняет только расчёт отдельной проверки. На снимке вы увидите исходное значение. Чтобы проверить длинную подпись и другое значение в превью, запомните `planId` рабочего варианта. Затем создайте временную копию этим вызовом `anima_plan`, подставив полученный ID вместо `example-plan`.
-
-```json
-{
-  "schemaVersion": 1,
-  "base": { "planId": "example-plan" },
-  "ops": [
-    { "op": "set_fields", "key": "agi", "fields": { "input": "16" } },
-    { "op": "set_fields", "key": "heading", "fields": { "label": "Хранительница печати" } },
-    { "op": "set_style", "key": "agi", "view": "mobile", "patch": { "inputTypography": { "size": null } } }
-  ],
-  "checks": [{ "field": "bonus.modifier", "equals": 2 }]
-}
-```
-
-| Рабочий план | Временный план |
-| --- | --- |
-| ![Ловкость 8, модификатор −1](../../anima/assets/mcp/dcc-mobile.png) | ![Длинный заголовок, Ловкость 16 и модификатор +2](../../anima/assets/mcp/filled-mobile.png) |
-
-1. Запросите `anima_preview` для обоих планов. Временная копия показывает 16 и +2. Сброс размера возвращает на телефоне кегль 16 пт. Рабочий вариант по-прежнему показывает 8 и −1 с кеглем 18 пт на телефоне.
-2. Проверьте также пустое поле и `"0"` в отдельных копиях. В этой формуле оба дают модификатор 0. Сравните и сам ввод. Проверьте, что видны длинные имена, подписи и минус. Для самостоятельной мобильной страницы укажите её ID в `pageId` и `views: ["mobile"]`.
-3. Просмотрите `diff` рабочего варианта. Для сохранения передайте в `anima_apply` **ID рабочего плана**. Копию с пробными значениями оставьте без применения. Перечитайте beta и сверьте значения и мобильные строки.
-4. В Anima проверьте печать A4. На отдельном тестовом листе нажмите обе кнопки несколько раз и убедитесь, что журнал бросков не закрывает следующую кнопку. Статические снимки этого не покажут.
+- Страницы и сетка — `set_grid`, `add_page`, `rename_page`, `remove_page`, `reorder_pages`. [Пример DCC](/doc/developers/anima/dcc/)
+- Виджеты — `add_widget`, `add_block`, `duplicate`, `place`, `remove_widget`, `set_fields`. Для `add_block` доступны `ability_pairs`, `notes`, `resources` и `skills`.
+- [Связи и броски](/doc/developers/anima/formulas/) — `set_binding`, `set_formula`, `set_roll`.
+- [Оформление](/doc/developers/anima/styles/) — `set_style`, `copy_style`, `apply_theme`. Темы — `field_journal` и `ink`.
+- [Телефон](/doc/developers/anima/mobile/) — `set_mobile_page`, `set_mobile_rows`, `exclude_mobile`.
 
 ## Превью и сохранение
 
-При просьбе «покажи вариант» вызовите `anima_preview` с `planId` и `views: ["desktop", "mobile"]`. При `pending` подождите `retryAfterMs` и запросите `anima_status` с полученным `operationId`. При `ready` изучите снимки и `warnings`. У плана `status: "planned"`, `saved: false` и `next: "anima_preview"`. В течение 30 минут его можно уточнять. План и превью не создают карточку шаблона.
+`anima_preview` принимает `planId` либо `templateId` с `revision` черновика. Можно указать `pageId`, `views` и `widgetIds`. Для `pending` используйте `anima_status` с `operationId` через то же подключение. [Проверка перед сохранением](/doc/developers/anima/checks/)
 
-При просьбе «создай» или «измени» пройдите тот же путь с планом и превью, затем передайте проверенный `planId` в `anima_apply`. При `status: "applied"` и `saved: true` верните автору `editUrl`. Новый шаблон сохранится как закрытая beta. Для последней правки содержимого существующей beta ответ может содержать `undoUrl`. [Условия отмены](/doc/anima/drafts-and-versions/#отмена-и-сброс)
+`anima_apply` сохраняет вариант по `planId`. Успешный ответ содержит `templateId`, `revision`, `editUrl` и `outlineUrl`. Новый шаблон доступен только владельцу. После изменения содержимого существующего черновика возможна [отмена через undoUrl](/doc/anima/drafts-and-versions/#отмена-и-сброс).
 
 ## Выпуск и повтор
 
-`anima_publish` с `action: "release"` требует `bump: "patch" | "minor" | "major"`. `action: "visibility"` меняет только доступ к уже выпущенной stable и передаётся без `bump`. Оба действия принимают `visibility: "unlisted" | "public"`.
+`anima_publish` принимает `templateId`, `revision`, уникальный `requestId`, `action` и `visibility`. Значение `unlisted` открывает доступ по ссылке, `public` добавляет шаблон в «Атлас».
 
-По умолчанию `mode: "review"`. При `awaiting_approval` передайте автору `reviewUrl`. Ссылка на подтверждение выпуска действует 15 минут и открывает окно Anima, где автор может поменять тип версии и видимость. Правка карточки после первого выпуска также требует подтверждения. С правом `publish` и явным `mode: "direct"` эти действия выполняются сразу.
+- `action: "release"` выпускает сохранённый черновик. Передайте `bump` со значением `patch`, `minor` или `major`.
+- `action: "visibility"` меняет доступ к существующему выпуску. Пропустите `bump`.
 
-При потере ответа проверьте `anima_status`. Повтор записи использует прежний `planId`, повтор публикации прежний `requestId` с теми же аргументами. Успешная квитанция доступна до суток. При `outcome_unknown` перечитайте шаблон и проверьте, что сохранилось. [Коды ошибок и повторы](/doc/developers/anima/errors/)
+По умолчанию действует `mode: "review"`. При `awaiting_approval` передайте владельцу `reviewUrl`. Для выпуска ссылка действует 15 минут. Владелец может изменить тип версии и доступ. Проверьте итог через `anima_status`. Изменения опубликованной карточки также требуют подтверждения. Используйте `direct` только по явной просьбе владельца при наличии права `publish`.
+
+Если ответ потерян, повторите запись с тем же `planId`, публикацию — с прежним `requestId` и теми же аргументами. Результат успешной операции доступен до суток. При `outcome_unknown` [сначала проверьте фактическое состояние](/doc/developers/anima/errors/#повтор-запроса).
