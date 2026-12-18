@@ -18,4 +18,4 @@ description: 'Как выбрать шаблон в Anima, создать пер
 
 - [Заполняйте и печатайте лист](/doc/anima/sheets-management/).
 - [Бросайте кости](/doc/anima/rolling-dice/) с листа или по своей формуле.
-- Если подходящего шаблона нет, [соберите свой](/doc/anima/creating-templates/) или [попросите ИИ](/doc/anima/first-template-with-assistant/).
+- Если подходящего шаблона нет, [соберите свой](/doc/anima/creating-templates/).

@@ -9,11 +9,11 @@ description: 'Инструменты Anima, права, аргументы, ср
 
 `tools/list` возвращает доступные инструменты и схемы аргументов и результатов. Читайте результат в `structuredContent`. Текстовая копия JSON приходит в `content`. Для превью там могут быть отдельные изображения.
 
-С правом `read` доступны `anima_describe`, `anima_list_templates`, `anima_get_template`, `anima_plan`, `anima_preview` и `anima_status`. Право `write` добавляет `anima_apply` и `anima_publish`. Право `publish` позволяет явно запросить `mode: "direct"`.
+С правом `read` доступны `anima_describe`, `anima_list_templates`, `anima_get_template`, `anima_plan`, `anima_preview`, `anima_refresh_sandbox` и `anima_status`. Право `write` добавляет `anima_apply` и `anima_publish`. Право `publish` позволяет явно запросить `mode: "direct"`.
 
 ### Справка и лимиты
 
-`anima_describe` без параметров возвращает права, системы и лимиты. `helpVersion` обозначает версию справки. Для описания виджета задайте `type`. Параметр `topic` выбирает тему из `operations`, `examples`, `games`, `checks`, `formulas`, `mobile` и `errors`. Для поиска игры используйте `query` с `topic: "games"`.
+`anima_describe` без параметров возвращает права, системы и лимиты. `helpVersion` обозначает версию справки. Для описания виджета задайте `type`. Параметр `topic` выбирает тему из `operations`, `themes`, `sandbox`, `examples`, `games`, `checks`, `formulas`, `mobile` и `errors`. Для поиска игры используйте `query` с `topic: "games"`.
 
 На аккаунт выделено 120 единиц в минуту. План и превью расходуют по 6 единиц, остальные запросы — по одной. Одновременно в очереди и в работе может быть до трёх превью.
 
@@ -26,6 +26,8 @@ description: 'Инструменты Anima, права, аргументы, ср
 - `["outline"]` — [структура](/doc/developers/anima/outline/) прямо в `structuredContent`.
 - `["fields"]` — поля с `data`, `connections` и `dependents`.
 - `["widgets"]` — виджеты, стили и расположение на страницах.
+- `["theme"]` — [тема шаблона](/doc/developers/anima/themes/) или `null`, если её нет. Без фильтров.
+- `["sandbox"]` — временная ссылка для просмотра сохранённой версии. Без фильтров.
 - `["unplaced"]` — список `unplacedIds` для всего шаблона. Фильтры недоступны.
 
 Для `outline` и `fields` выберите либо `pageId`, либо `widgetIds`. Без `include` и фильтров придёт обзор карточки и страниц. Если передать только фильтр, придут подробности.
@@ -42,21 +44,24 @@ description: 'Инструменты Anima, права, аргументы, ср
 
 `set_metadata` меняет карточку существующего шаблона. Передавайте эту операцию отдельным планом. Для новой карточки указывайте данные в `base.new`.
 
-При успехе ответ содержит `status: "planned"`, `saved: false`, `planId`, `expiresAt`, `keys`, `diff`, `warnings` и результаты расчёта затронутых полей `values` и `rolls`. План действует 30 минут.
+При успехе ответ содержит `status: "planned"`, `saved: false`, `planId`, `expiresAt`, `keys`, `diff`, `warnings` и результаты расчёта затронутых полей `values` и `rolls`. План действует до 24 часов.
 
 ### Команды редактора
 
 - Страницы и сетка — `set_grid`, `add_page`, `rename_page`, `remove_page`, `reorder_pages`. [Пример DCC](/doc/developers/anima/dcc/)
 - Виджеты — `add_widget`, `add_block`, `duplicate`, `place`, `remove_widget`, `set_fields`. Для `add_block` доступны `ability_pairs`, `notes`, `resources` и `skills`.
 - [Связи и броски](/doc/developers/anima/formulas/) — `set_binding`, `set_formula`, `set_roll`.
-- [Оформление](/doc/developers/anima/styles/) — `set_style`, `copy_style`, `apply_theme`. Темы — `field_journal` и `ink`.
-- [Телефон](/doc/developers/anima/mobile/) — `set_mobile_page`, `set_mobile_rows`, `exclude_mobile`.
+- [Тема листа](/doc/developers/anima/themes/) — `set_theme`, `set_variable`, `set_palette`, `set_preset`.
+- [Оформление виджетов](/doc/developers/anima/styles/) — `set_style`, `copy_style`, `apply_theme`. Варианты `field_journal` и `ink` у `apply_theme` действуют только на перечисленные виджеты.
+- [Телефон](/doc/developers/anima/mobile/) — `set_mobile_page`, `set_mobile_rows`, `reorder_mobile_pages`, `exclude_mobile`.
 
 ## Превью и сохранение
 
-`anima_preview` принимает `planId` либо `templateId` с `revision` черновика. Можно указать `pageId`, `views` и `widgetIds`. Для `pending` используйте `anima_status` с `operationId` через то же подключение. [Проверка перед сохранением](/doc/developers/anima/checks/)
+`anima_preview` принимает `planId` либо `templateId` с `revision` черновика. Можно указать `pageId`, `views`, `widgetIds` и `paletteId`. Для `pending` используйте `anima_status` с `operationId` через то же подключение. [Проверка перед сохранением](/doc/developers/anima/checks/)
 
-`anima_apply` сохраняет вариант по `planId`. Успешный ответ содержит `templateId`, `revision`, `editUrl` и `outlineUrl`. Новый шаблон доступен только владельцу. После изменения содержимого существующего черновика возможна [отмена через undoUrl](/doc/anima/drafts-and-versions/#отмена-и-сброс).
+Для интерактивной проверки откройте `sandboxUrl` из ответа `anima_plan`. Ссылка действует до часа. Держите её в секрете. Просмотр не меняет черновик. Если срок ссылки истёк, вызовите `anima_refresh_sandbox` с `planId` через то же подключение. Срок самого плана останется прежним. Команды для работы со страницами и бросками есть в `anima_describe` с `topic: "sandbox"`.
+
+`anima_apply` сохраняет вариант по `planId`. Успешный ответ содержит `templateId`, `revision`, `editUrl` и `outlineUrl`. Новый шаблон доступен только владельцу. После изменения содержимого существующего черновика возможна [отмена через undoUrl](/doc/anima/edit-with-assistant/#как-отменить-правку).
 
 ## Выпуск и повтор
 

@@ -4,6 +4,7 @@ description: 'Как создать персонажа, собрать свой 
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { showAnimaMcp } from '../../src/anima-mcp.mjs';
 
 В [Anima](https://anima.longstoryshort.app/) можно вести лист персонажа для своей настольной ролевой игры. Выберите готовый шаблон или соберите свой.
 
@@ -12,8 +13,8 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 <CardGrid>
     <LinkCard title="Первый персонаж" href="/doc/anima/getting-started/" description="Выберите игровую систему и заполните лист по готовому шаблону." />
     <LinkCard title="Свой шаблон" href="/doc/anima/creating-templates/" description="Добавьте поля, проверьте их на телефоне и откройте доступ группе." />
-    <LinkCard title="Подключение ИИ" href="/doc/anima/mcp/" description="Подключите Codex или Claude Code и выберите, что разрешить помощнику." />
-    <LinkCard title="Первый шаблон с ИИ" href="/doc/anima/first-template-with-assistant/" description="Соберите «Полевой дневник» и проверьте расчёты вместе с помощником." />
+    {showAnimaMcp && <LinkCard title="Подключение ИИ" href="/doc/anima/mcp/" description="Подключите Codex или Claude Code и выберите, что разрешить помощнику." />}
+    {showAnimaMcp && <LinkCard title="Первый шаблон с ИИ" href="/doc/anima/first-template-with-assistant/" description="Соберите «Полевой дневник» и проверьте расчёты вместе с помощником." />}
 </CardGrid>
 
 ## Во время игры
@@ -22,12 +23,14 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 ## Для авторов шаблонов
 
+- [Темы и оформление](/doc/anima/themes/) — как задать общие стили и добавить ночную палитру.
 - [Каталог виджетов](/doc/anima/widgets/) поможет выбрать поле, счётчик или кнопку.
 - [Рецепты](/doc/anima/recipes/) показывают, как связать характеристики с навыками и задать максимум здоровья.
 - [Нотация формул](/doc/anima/notation/) объясняет, как записывать броски и вычисления.
 - [Мобильная версия](/doc/anima/mobile-layout/) поможет расположить поля на маленьком экране.
-- [Примеры запросов к ИИ](/doc/anima/prompts/) пригодятся, чтобы перенести бумажный бланк или проверить формулы.
 
-## Для разработчиков и ИИ-агентов
-
-[Быстрый старт MCP](/doc/developers/anima/quickstart/) · [Справочник MCP](/doc/developers/anima/mcp/) · [Схемы и примеры](/doc/developers/anima/)
+{showAnimaMcp && (
+    <p>
+        <a href="/doc/anima/prompts/">Примеры запросов к ИИ</a> · <a href="/doc/developers/anima/quickstart/">Быстрый старт MCP</a> · <a href="/doc/developers/anima/">Anima для разработчиков</a>
+    </p>
+)}

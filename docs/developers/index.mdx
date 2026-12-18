@@ -4,6 +4,7 @@ description: 'Раздел для сторонних разработчиков:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import { showAnimaMcp } from '../../src/anima-mcp.mjs';
 
 Документация для разработчиков приложений и инструментов Long Story Short: виртуальных
 столов, редакторов датасетов, конвертеров и прочих интеграций.
@@ -32,10 +33,10 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
         пример.
         [Читать →](/doc/developers/characters/)
     </Card>
-    <Card title="Anima" icon="document">
+    {showAnimaMcp && <Card title="Anima" icon="document">
         Создание, проверка и изменение шаблонов через MCP.
         [Быстрый старт](/doc/developers/anima/quickstart/) · [Схемы и примеры](/doc/developers/anima/)
-    </Card>
+    </Card>}
     <Card title="Changelog" icon="document">
         Изменения API, схем и форматов данных.
         [Читать →](/doc/developers/changelog/)

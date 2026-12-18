@@ -3,6 +3,8 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 
+import { showAnimaMcp } from './src/anima-mcp.mjs';
+
 // https://astro.build/config
 export default defineConfig({
     site: 'https://longstoryshort.app',
@@ -185,12 +187,13 @@ export default defineConfig({
                                 label: 'Создание шаблонов',
                                 items: [
                                     { slug: 'anima/creating-templates', label: 'Редактор' },
+                                    { slug: 'anima/themes' },
                                     { slug: 'anima/drafts-and-versions' },
                                     { slug: 'anima/mobile-layout' },
                                     { slug: 'anima/template-structure' },
                                 ],
                             },
-                            {
+                            ...(showAnimaMcp ? [{
                                 label: 'Работа с ИИ',
                                 items: [
                                     { slug: 'anima/mcp' },
@@ -198,7 +201,7 @@ export default defineConfig({
                                     { slug: 'anima/edit-with-assistant' },
                                     { slug: 'anima/prompts' },
                                 ],
-                            },
+                            }] : []),
                             {
                                 label: 'Виджеты',
                                 items: [
@@ -273,7 +276,7 @@ export default defineConfig({
                             { slug: 'developers/embedding/tools', label: 'Встраивание инструментов' },
                             { slug: 'developers/datasets', label: 'Датасеты' },
                             { slug: 'developers/characters', label: 'Формат персонажа' },
-                            {
+                            ...(showAnimaMcp ? [{
                                 label: 'Anima',
                                 items: [
                                     { slug: 'developers/anima', label: 'Обзор' },
@@ -287,6 +290,7 @@ export default defineConfig({
                                         items: [
                                             { slug: 'developers/anima/create' },
                                             { slug: 'developers/anima/formulas' },
+                                            { slug: 'developers/anima/themes' },
                                             { slug: 'developers/anima/styles' },
                                             { slug: 'developers/anima/mobile' },
                                             { slug: 'developers/anima/dcc' },
@@ -294,7 +298,7 @@ export default defineConfig({
                                         ],
                                     },
                                 ],
-                            },
+                            }] : []),
                             { slug: 'developers/changelog', label: 'Changelog' },
                             { slug: 'developers/contribute', label: 'Как помочь проекту' },
                         ],

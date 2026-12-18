@@ -31,6 +31,8 @@ description: 'Что делать при конфликте версий, оши
 
 При `unknown_page` проверьте, что в `sourcePageId` передан ID. Для ключа из `add_page` используйте `sourcePage`. При `ambiguous_mobile_page` оставьте один [параметр страницы](/doc/developers/anima/mobile/#выберите-страницу).
 
+**`invalid_theme`.** Проверьте `themeVersion`, ID палитры и переменных в `anima_get_template` с `include: ["theme"]`. Для правки встроенной темы [создайте копию](/doc/developers/anima/themes/). При удалении используемой переменной укажите `replaceWith`.
+
 **`invalid_style`, `invalid_widget`.** Вызовите `anima_describe` с типом виджета. Если `labelTypography.size` имеет тип `number`, передайте `12` без кавычек и единиц. Для нового многострочного поля используйте `input` со стилем `multiline`. [Типы и стили](/doc/developers/anima/styles/)
 
 ## Аргументы и доступ

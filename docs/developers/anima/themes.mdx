@@ -1,0 +1,117 @@
+---
+title: 'Темы и палитры через MCP'
+description: 'Как прочитать тему, связать виджеты с переменными, сохранить общий стиль и проверить обе палитры.'
+---
+
+У «Полевого дневника» три характеристики. Все три используют один стиль и меняют цвет вместе с фоном листа. [Так выглядит результат в редакторе](/doc/anima/themes/).
+
+## Перед правкой готового шаблона
+
+1. Вызовите `anima_describe` с `topic: "themes"`. Для записи темы нужен `themeVersion: 2`. В `catalog` указаны ID встроенных тем и их переменных.
+2. Запросите `anima_get_template` с `templateId` и `include: ["theme"]`. Возьмите ID из темы автора. В разных темах у одноимённых переменных могут быть разные ID.
+3. Отдельно запросите `include: ["widgets"]`. Сверьте `revision` обоих ответов. Проверьте привязки цветов в `styleColors` и `mobileColors`, шрифтов в `styleFonts` и `mobileFonts`. В `styles` и `stylesMobile` видны сами значения.
+
+Если нужно увеличить число в одном поле, измените только `inputTypography.size` через [`set_style`](/doc/developers/anima/styles/). Так сохранятся привязки. При `theme: null` такая правка тоже работает.
+
+Чтобы добавить палитру к встроенной теме, сначала выполните `{"op":"set_theme","copyAs":"Дневник"}`. Для личной темы достаточно `set_palette`. Эти команды меняют только шаблон. Библиотека владельца остаётся прежней.
+
+## Новый лист с двумя палитрами
+
+Передайте этот объект в `anima_plan`. Такой же план есть в поле `example` справки по темам.
+
+```json
+{
+  "schemaVersion": 1,
+  "base": { "new": { "name": "Полевой дневник", "system": "other" } },
+  "ops": [
+    { "op": "set_theme", "catalogId": "classic", "copyAs": "Дневник" },
+    { "op": "set_palette", "id": "main", "name": "День" },
+    {
+      "op": "set_variable",
+      "kind": "color",
+      "id": "score",
+      "name": "Значение характеристики",
+      "value": "#006355"
+    },
+    { "op": "set_variable", "kind": "font", "id": "digits", "name": "Числа", "value": "mono" },
+    {
+      "op": "set_palette",
+      "id": "night",
+      "name": "Ночь",
+      "values": {
+        "page": "#202020",
+        "field": "#293334",
+        "ink": "#ffffff",
+        "secondary": "#dfebed",
+        "heading": "#ffffff",
+        "accent": "#8eead5",
+        "stroke": "#91a6aa",
+        "score": "#8eead5"
+      }
+    },
+    { "op": "add_page", "key": "hero", "name": "Герой" },
+    {
+      "op": "add_widget",
+      "key": "title",
+      "type": "label",
+      "fields": { "label": "Характеристики" },
+      "placement": { "page": "hero", "x": 0, "y": 0, "w": 12, "h": 2 },
+      "styles": { "labelTypography": { "size": 16, "weight": "700" } }
+    },
+    {
+      "op": "add_widget",
+      "key": "str",
+      "type": "input",
+      "fields": { "label": "Сила", "input": "14" },
+      "placement": { "page": "hero", "x": 0, "y": 2, "w": 4, "h": 3 },
+      "styles": {
+        "labelPosition": "top-center",
+        "inputTypography": { "color": "@score", "family": "@digits", "size": 18, "align": "center" }
+      }
+    },
+    { "op": "set_preset", "key": "str", "id": "ability", "name": "Характеристика" },
+    {
+      "op": "add_widget",
+      "key": "dex",
+      "type": "input",
+      "fields": { "label": "Ловкость", "input": "9" },
+      "placement": { "page": "hero", "x": 4, "y": 2, "w": 4, "h": 3 },
+      "styles": { "labelPosition": "top-center" }
+    },
+    { "op": "set_preset", "key": "dex", "id": "ability" },
+    {
+      "op": "add_widget",
+      "key": "con",
+      "type": "input",
+      "fields": { "label": "Телосложение", "input": "10" },
+      "placement": { "page": "hero", "x": 8, "y": 2, "w": 4, "h": 3 },
+      "styles": { "labelPosition": "top-center" }
+    },
+    { "op": "set_preset", "key": "con", "id": "ability" }
+  ]
+}
+```
+
+`set_theme` создаёт копию «Классики». Фон листа в ней уже связан с `@page`. Если в теме автора фон задан конкретным цветом, его можно связать с существующей переменной через `set_theme` с `background: "@page"`.
+
+`set_preset` с `id` и `name` сохраняет оформление Силы. Для Ловкости и Телосложения передаём `key` виджета и `id` стиля без `name`. Это применит готовый стиль. Подпись, значение и положение подписи у каждого поля свои. Основной стиль остальных текстовых полей остаётся прежним.
+
+## Как изменить пример
+
+| Задача | Что передать |
+| --- | --- |
+| Изменить цвет чисел только ночью | `set_palette` с `id: "night"` и `values: {"score":"#FFE09E"}`. Остальные ячейки сохранятся. |
+| Добавить палитру на основе ночной | `set_palette` с новым `id`, именем `name` и `from: "night"`. Без `from` копируется основная палитра. |
+| Изменить шрифт всех чисел | `set_variable` с `kind: "font"`, `id: "digits"` и `value: "sans"`. Шрифт общий для всех палитр. |
+| Убрать отдельный цвет чисел | `set_variable` с `kind: "color"`, `id: "score"`, `remove: true` и `replaceWith: "@ink"`. Во всех палитрах числа примут цвет текста. |
+| Вернуть Ловкости основной стиль | `set_preset` с `key: "dex"` без `id` и `name`. Добавляйте `reset: true` только по просьбе сбросить ручные настройки. |
+
+## Проверка
+
+1. В ответе `anima_plan` проверьте `diff.theme`, `theme.palettes` и `warnings`. Для продолжения используйте `base.planId` этого плана.
+2. Вызовите `anima_preview` дважды с полученным `planId` и `views: ["desktop", "mobile"]`. В первом запросе укажите `paletteId: "main"`, во втором — `paletteId: "night"`. При `pending` дождитесь результата через `anima_status`.
+3. Сравните четыре изображения. Числа 14, 9 и 10 должны быть тёмно-зелёными днём и светло-зелёными ночью. Проверьте, помещается ли «Телосложение» на телефоне.
+
+Выбор `paletteId` действует только на изображение. Чтобы сделать ночную палитру основной, нужна отдельная операция `set_palette` с `id: "night"` и `index: 0`.
+
+[Как сохранить проверенный план](/doc/developers/anima/quickstart/#просмотр-и-сохранение) · [Справочник MCP](/doc/developers/anima/mcp/)
