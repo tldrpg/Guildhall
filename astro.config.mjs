@@ -252,6 +252,7 @@ export default defineConfig({
                                 label: 'API персонажа',
                                 items: [
                                     { slug: 'developers/character-api', label: 'Быстрый старт' },
+                                    { slug: 'developers/character-api/oauth-callback', label: 'Возврат после OAuth' },
                                     { slug: 'developers/character-api/external-rolls', label: 'Внешние броски' },
                                     { slug: 'developers/character-api/recommendations', label: 'Рекомендации для интеграций' },
                                     { slug: 'developers/character-api/rate-limits', label: 'Лимиты запросов' },

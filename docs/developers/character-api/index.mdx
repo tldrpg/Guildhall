@@ -1,60 +1,57 @@
 ---
-title: 'API персонажа — быстрый старт'
-description: 'Подключите внешнее приложение к комнате Long Story Short и получите список персонажей.'
+title: 'Быстрый старт'
+description: 'Как подключить комнату к Character API и получить список персонажей.'
 ---
 
-API даёт внешнему приложению доступ к составу комнаты, состоянию персонажей, командам и игровым событиям. [Встраивание интерфейса листа](/doc/developers/embedding/) настраивается отдельно.
+Чтобы попробовать Character API без своего приложения, откройте [демо](/doc/developers/embedding/character-api-demo/).
 
 ## 1. Зарегистрируйте приложение
 
-Для регистрации приложения предоставьте следующее:
+В разделе [Профиль → Разработчикам](https://longstoryshort.app/profile/developers/) нажмите **«Добавить приложение»**.
 
-- Публичный HTTPS origin приложения, например `https://example.com`.
-- Точный адрес для возврата из OAuth (`redirect_uri`), например `https://example.com/lss/callback/`.
-- Нужные права. `room:read` даёт доступ на чтение, `room:read room:command` позволяет ещё и отправлять команды в листы.
+Укажите адрес своего сайта без пути и [адрес возврата](/doc/developers/character-api/oauth-callback/) — HTTPS-страницу, на которую LSS перенаправит мастера после авторизации. Для чтения списка персонажей достаточно права `room:read`.
 
-Регистрация пока ручная. Пришлите эти данные `@shakusky` в Telegram, `shakusky.lss` в Discord или в [сообщество Long Story Short](https://vk.ru/longstoryshortapp). В ответ мы выдадим `client_id`.
+Нажмите **«Получить файл»**. Скачайте его и разместите на сайте по указанному в профиле адресу. Если адресов несколько, файл должен открываться по каждому из них без авторизации и редиректов. Вернитесь в профиль, нажмите **«Проверить файл»** и скопируйте **Client ID**.
 
 ## 2. Подключите комнату
 
-Добавьте для мастера в своём приложении кнопку «Подключить LSS». При первом согласии мастера LSS создаст связанную комнату и выдаст приложению доступ к ней. Мастер получит код приглашения, по которому игроки подключат свои листы. Этот сценарий можно попробовать в [демо](/doc/developers/embedding/character-api-demo/).
+Добавьте в приложение кнопку «Подключить LSS». По нажатию откройте [страницу согласия](/doc/developers/character-api/reference/authorization/#авторизация-oauth). Когда мастер впервые разрешит доступ, LSS создаст комнату и вернёт мастера на ваш сайт.
 
-Код ниже служит примером того, как может выглядеть логика подключения LSS к вашему приложению.
+<details>
+<summary>Ссылка на страницу согласия — пример для Node.js</summary>
+
+Подставьте свой `client_id`, точный адрес возврата из профиля и постоянный ID комнаты в вашем приложении (`ext_room_id`). Для каждой попытки подключения создавайте новые `state` и `code_verifier`.
 
 ```js
-const base64url = bytes => btoa(String.fromCharCode(...bytes))
-  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+import { createHash, randomBytes } from 'node:crypto';
 
-const savedRoomId = null; // При повторном подключении подставьте ID комнаты в LSS.
-const state = crypto.randomUUID();
-const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
-const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-
+const state = randomBytes(32).toString('base64url');
+const code_verifier = randomBytes(32).toString('base64url');
 const authorize = new URL('https://longstoryshort.app/oauth/authorize/');
 authorize.search = new URLSearchParams({
   response_type: 'code',
   client_id: 'your-client-id',
   redirect_uri: 'https://example.com/lss/callback/',
-  scope: 'room:read', // Для команд укажите 'room:read room:command'.
+  scope: 'room:read',
   ext_room_id: 'winter-quest',
   room_name: 'Зимний поход',
   state,
-  code_challenge: base64url(new Uint8Array(hash)),
+  code_challenge: createHash('sha256').update(code_verifier).digest('base64url'),
   code_challenge_method: 'S256',
 });
-
-if (savedRoomId) authorize.searchParams.set('room_id', savedRoomId);
 ```
 
-Перед переходом на `authorize.href` сохраните `state` и `verifier` в сессии мастера на бэкенде. Для каждого подключения создавайте их заново.
+Сохраните `state` и `code_verifier` в сессии мастера на сервере, затем перенаправьте его на `authorize.href`.
 
-На callback сверьте `state` с сохранённым значением и удалите данные попытки из сессии. Затем [обменяйте `code` на токены](/doc/developers/character-api/reference/authorization/#обмен-кода-на-токен), передав сохранённый `verifier` как `code_verifier`. Сохраните токены и `room_id` на бэкенде.
+</details>
 
-## 3. Подключите персонажа
+Сравните `state` из адресной строки с тем, который сохранили в сессии мастера. Если значения различаются или мастер отказал в доступе, прервите подключение. Иначе [обменяйте полученный `code` на токены](/doc/developers/character-api/reference/authorization/#обмен-кода-на-токен) с помощью сохранённого `code_verifier`. На это есть 60 секунд.
 
-Покажите мастеру `room_code` из ответа OAuth. Игрок открывает лист, нажимает на портрет, выбирает «Комната» и вводит код. Игроку не нужны токены API.
+## 3. Получите список персонажей
 
-Проверьте состав комнаты с `room_id` и `access_token` из ответа OAuth.
+Передайте игроку код приглашения `room_code` из ответа LSS. Пусть он откроет [лист персонажа](https://longstoryshort.app/characters/list/), нажмёт на портрет, выберет «Комната» и введёт код.
+
+На сервере выполните запрос с `access_token` и `room_id` из того же ответа. Не передавайте токен игрокам — он даёт доступ к комнате от имени мастера.
 
 ```sh
 curl --fail-with-body \
@@ -62,14 +59,14 @@ curl --fail-with-body \
   "https://api.longstoryshort.app/character-api/v1/rooms/$ROOM_ID/characters"
 ```
 
-Ответ содержит массив `characters`. Используйте `characterId` для [чтения состояния](/doc/developers/character-api/reference/characters/#состояние-персонажа) и [отправки команд](/doc/developers/character-api/reference/commands/#отправка-команды).
+В массиве `characters` появится подключённый персонаж. Если никто ещё не присоединился, массив будет пустым.
 
-Так как все команды выполняются с правами мастера (с помощью его токена), ваше приложение должно проверять право игрока совершить то или иное действие.
+```json
+{
+  "characters": [
+    { "characterId": "654000000000000000000002", "name": "Мира Янтарная" }
+  ]
+}
+```
 
-## 4. Подпишитесь на события
-
-Откройте один [SSE-поток](/doc/developers/character-api/reference/events/#поток-событий) на комнату. По нему приходят состав, состояния персонажей, квитанции команд и игровые события. После [обновления токена](/doc/developers/character-api/reference/authorization/#обновление-токена) переоткройте поток для той же комнаты.
-
-Перед запуском интеграции проверьте [лимиты запросов](/doc/developers/character-api/rate-limits/) и [настройте восстановление связи](/doc/developers/character-api/recommendations/).
-
-[Броски костей во внешнем приложении](/doc/developers/character-api/external-rolls/) · [Справочник API v1](/doc/developers/character-api/reference/) · [Демо](/doc/developers/embedding/character-api-demo/)
+По `characterId` можно [получить состояние персонажа](/doc/developers/character-api/reference/characters/#состояние-персонажа). Чтобы следить за изменениями во время игры, [откройте один поток событий на всю комнату](/doc/developers/character-api/recommendations/).
