@@ -252,6 +252,25 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Превышен лимит запросов.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Секунды до следующей попытки.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
           }
         }
       }
@@ -334,6 +353,25 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Секунды до следующей попытки.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
                 }
               }
             }
@@ -598,6 +636,15 @@
               "pattern": "^[a-zA-Z0-9_-]{1,128}$"
             },
             "deprecated": true
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "description": "Поле id последнего обработанного SSE-сообщения этой комнаты для восстановления открытых бросков и кастов после короткого обрыва.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "security": [
@@ -655,6 +702,25 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Секунды до следующей попытки.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
                 }
               }
             }
