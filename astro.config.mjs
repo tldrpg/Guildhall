@@ -107,6 +107,7 @@ export default defineConfig({
                                 items: [
                                     { slug: 'character-sheet/web-app', label: 'Приложение для Android и iOS' },
                                     { slug: 'character-sheet/print', label: 'Скачать PDF' },
+                                    { slug: 'character-sheet/datasets', label: 'Датасеты D&D' },
                                     { slug: 'character-sheet/multiclass', label: 'Мультикласс' },
                                     { slug: 'character-sheet/bonuses', label: 'Система бонусов' },
                                     { slug: 'character-sheet/effects', label: 'Эффекты и состояния' },
