@@ -211,6 +211,7 @@ export default defineConfig({
                                     { slug: 'anima/widgets/input' },
                                     { slug: 'anima/widgets/selector' },
                                     { slug: 'anima/widgets/label' },
+                                    { slug: 'anima/widgets/divider' },
                                     { slug: 'anima/widgets/checkbox' },
                                     { slug: 'anima/widgets/counter' },
                                     { slug: 'anima/widgets/counter-dots' },
