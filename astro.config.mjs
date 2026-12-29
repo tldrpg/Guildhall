@@ -209,6 +209,7 @@ export default defineConfig({
                                     { slug: 'anima/widgets' },
                                     { slug: 'anima/widgets/mod' },
                                     { slug: 'anima/widgets/input' },
+                                    { slug: 'anima/widgets/selector' },
                                     { slug: 'anima/widgets/label' },
                                     { slug: 'anima/widgets/checkbox' },
                                     { slug: 'anima/widgets/counter' },
